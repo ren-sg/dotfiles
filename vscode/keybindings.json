@@ -110,5 +110,15 @@
     "key": "space `",
     "command": "editor.action.goToMark",
     "when": "editorTextFocus && vim.mode == 'Normal'"
+  },
+  {
+    "key": "alt+b",
+    "command": "editor.action.copyLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+down",
+    "command": "-editor.action.copyLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly"
   }
 ]
