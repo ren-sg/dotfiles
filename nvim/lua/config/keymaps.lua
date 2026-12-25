@@ -11,7 +11,13 @@ map("n", "<F4>", ":AerialToggle<cr>", opts) -- outline
 map("n", "<leader>z", ":ZenMode<cr>", opts) -- zen mode
 
 -- NvimTree root control
-map("n", "<leader>tr", ":NvimTreeChangeRoot<cr>", opts)
+map("n", "<leader>tr", function()
+  local dir = vim.fn.expand("%:p:h")
+  if dir == "" then
+    dir = vim.fn.getcwd()
+  end
+  require("nvim-tree.api").tree.change_root(dir)
+end, { noremap = true, silent = true, desc = "Change tree root to current file dir" })
 map("n", "<leader>tf", ":NvimTreeFindFile<cr>", { noremap = true, silent = true, desc = "Find current file in tree" })
 
 -- -----------------------------------------------------------------------------
@@ -99,7 +105,7 @@ map("n", "<C-l>", "<C-w>l", opts)
 -- -----------------------------------------------------------------------------
 -- Clipboard
 -- -----------------------------------------------------------------------------
-map("v", "<C-c>", '"+yi', opts)
+map("v", "<C-c>", '"+y', opts)
 map("v", "<C-v>", 'c<esc>"+p', opts)
 map("i", "<C-v>", "<C-r><C-o>+", opts)
 
@@ -191,7 +197,6 @@ end, { silent = true, desc = "Format buffer" })
 -- -----------------------------------------------------------------------------
 -- EasyMotion (limit modes explicitly; remap for <Plug>)
 -- -----------------------------------------------------------------------------
-map({ "n", "x", "o" }, "<leader>", "<Plug>(easymotion-prefix)", { remap = true })
 map("n", "s", "<Plug>(easymotion-overwin-f2)", { remap = true })
 map({ "n", "x", "o" }, "<leader>l", "<Plug>(easymotion-lineforward)", { remap = true })
 map({ "n", "x", "o" }, "<leader>j", "<Plug>(easymotion-j)", { remap = true })
@@ -224,5 +229,37 @@ map("n", "gr", vim.lsp.buf.references, opts)
 map("n", "<leader>rn", vim.lsp.buf.rename, opts)
 map("n", "<leader>ca", vim.lsp.buf.code_action, opts)
 map("n", "<leader>e", vim.diagnostic.open_float, opts)
-map("n", "[d", vim.diagnostic.goto_prev, opts)
-map("n", "]d", vim.diagnostic.goto_next, opts)
+map("n", "[d", function()
+  vim.diagnostic.jump({ count = -1, float = true })
+end, { noremap = true, silent = true, desc = "Previous diagnostic" })
+map("n", "]d", function()
+  vim.diagnostic.jump({ count = 1, float = true })
+end, { noremap = true, silent = true, desc = "Next diagnostic" })
+
+-- -----------------------------------------------------------------------------
+-- Antigravity CLI (agy) tmux integration
+-- -----------------------------------------------------------------------------
+local agy = require("config.agy")
+agy.setup()
+
+map("n", "<leader>at", agy.toggle, { silent = true, desc = "Agy: toggle integration" })
+map("n", "<leader>af", function()
+  agy.send_file({ focus = false })
+end, { silent = true, desc = "Agy: send current file" })
+map("n", "<leader>aF", function()
+  agy.send_file({ focus = true })
+end, { silent = true, desc = "Agy: send current file & focus" })
+map({ "n", "x" }, "<leader>as", function()
+  agy.send_selection({ focus = false })
+end, { silent = true, desc = "Agy: send line/selection" })
+map({ "n", "x" }, "<leader>aS", function()
+  agy.send_selection({ focus = true })
+end, { silent = true, desc = "Agy: send line/selection & focus" })
+map("n", "<leader>ab", function()
+  agy.send_buffers({ focus = false })
+end, { silent = true, desc = "Agy: send all open buffers" })
+map("n", "<leader>ad", function()
+  agy.send_diagnostics({ focus = false })
+end, { silent = true, desc = "Agy: send buffer LSP diagnostics" })
+map({ "n", "x" }, "<leader>ay", agy.yank_ref, { silent = true, desc = "Agy: copy @path[:lines] to clipboard" })
+map("n", "<leader>ao", agy.open_or_focus, { silent = true, desc = "Agy: focus or open tmux pane" })

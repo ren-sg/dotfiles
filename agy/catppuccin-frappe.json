@@ -1,0 +1,41 @@
+{
+  "name": "Catppuccin Frappe",
+  "base": "dark",
+  "paintScreen": false,
+  "colors": {
+    "bg": "#303446",
+    "fg": "#c6d0f5",
+    "accent": "#ca9ee6",
+    "border": "#51576d",
+    "muted": "#838ba7",
+    "dim": "#737994",
+    "userFg": "#babbf1",
+    "userBg": "#3a3f55",
+    "agentFg": "#c6d0f5",
+    "success": "#a6d189",
+    "warning": "#e5c890",
+    "error": "#e78284",
+    "info": "#85c1dc",
+    "addFg": "#a6d189",
+    "addBg": "#37463e",
+    "removeFg": "#e78284",
+    "removeBg": "#4a363f"
+  },
+  "code": {
+    "comment": "#737994",
+    "keyword": "#ca9ee6",
+    "string": "#a6d189",
+    "number": "#ef9f76",
+    "boolean": "#ef9f76",
+    "constant": "#ef9f76",
+    "function": "#8caaee",
+    "variable": "#c6d0f5",
+    "parameter": "#ea999c",
+    "type": "#e5c890",
+    "class": "#e5c890",
+    "operator": "#81c8be",
+    "punctuation": "#949cbb",
+    "property": "#85c1dc",
+    "tag": "#e78284"
+  }
+}

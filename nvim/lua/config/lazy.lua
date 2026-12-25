@@ -130,6 +130,18 @@ require("lazy").setup({
             silent = true,
             desc = "Tree: change root and cwd",
           })
+
+          vim.keymap.set("n", "A", function()
+            local node = api.tree.get_node_under_cursor()
+            if node and node.absolute_path then
+              require("config.agy").send_path(node.absolute_path)
+            end
+          end, {
+            buffer = bufnr,
+            noremap = true,
+            silent = true,
+            desc = "Tree: send path to agy",
+          })
         end,
       })
     end,

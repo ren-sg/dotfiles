@@ -26,7 +26,8 @@ opt.incsearch = true
 opt.ignorecase = true
 opt.smartcase = true
 
-opt.lazyredraw = true
+opt.autoread = true
+opt.updatetime = 300
 opt.laststatus = 2
 opt.showcmd = true
 
@@ -63,9 +64,7 @@ opt.foldmethod = "indent"
 opt.foldlevelstart = 99
 
 -- colors
-g.NVIM_TUI_ENABLE_TRUE_COLOR = 1
 opt.termguicolors = true
-vim.opt.termguicolors = true
 opt.background = "dark"
 
 -- -----------------------------------------------------------------------------
@@ -98,6 +97,9 @@ g.EasyMotion_smartcase = 1
 
 -- Tmux navigator
 g.tmux_navigator_no_mappings = 1
+
+-- Antigravity CLI (agy) tmux integration (true/false)
+g.agy_enabled = true
 
 -- Neovide
 g.neovide_refresh_rate = 165

@@ -20,13 +20,26 @@ auc("FileType", {
   end,
 })
 
--- Отключение форматирования в буферах figutive
+-- Автоперезагрузка буферов при изменениях на диске (например, правках от agy)
+auc({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
+  group = group,
+  callback = function()
+    if vim.fn.mode() ~= "c" and vim.bo.buftype == "" then
+      vim.cmd("checktime")
+    end
+  end,
+})
+
+-- Отключение форматирования и LSP в буферах fugitive
 auc({ "BufReadPost", "BufWinEnter", "BufEnter" }, {
   group = group,
   pattern = "fugitive://*",
   callback = function(args)
     vim.bo[args.buf].filetype = "fugitive"
-    vim.bo[args.buf].syntax = "php"
+    local name = vim.api.nvim_buf_get_name(args.buf)
+    if name:match("%.php$") then
+      vim.bo[args.buf].syntax = "php"
+    end
     vim.diagnostic.enable(false, { bufnr = args.buf })
 
     for _, client in ipairs(vim.lsp.get_clients({ bufnr = args.buf })) do
