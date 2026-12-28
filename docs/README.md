@@ -164,7 +164,7 @@ source-file -q ~/.tmux.agy.conf
 - **Гиперссылки и passthrough**: `terminal-features ",xterm-kitty:hyperlinks"` и `allow-passthrough on` для проброса OSC 8 `file://` ссылок из `agy` в Kitty.
 - **Навигация без префикса**: `Alt + h / j / k / l` (`select-pane -L/-D/-U/-R`).
 - **Vi mode**: `status-keys vi` и `mode-keys vi` — Vim-навигация в copy-mode (`<prefix> [` / `<prefix> Enter`) и в командной строке tmux (`<prefix> :`).
-- **Wayland буфер**: нажатие `y` в `copy-mode-vi` копирует выделение сразу через `wl-copy` и выходит из copy-mode.
+- **Wayland / X11 буфер без отскока вниз**: задаётся `copy-command "wl-copy"` (фоллбэк `xclip`), а `y`, `Enter`, `D`, `A`, `Ctrl+C` (при выделении) и выделение мышкой (при прокрутке вверх, `#{scroll_position} > 0`) копируют без выхода из copy-mode; в самом низу мышь выходит из copy-mode автоматически, с клавиатуры выход по `q`, `Esc` или прокрутке колесом до конца.
 
 ---
 
