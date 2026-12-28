@@ -34,6 +34,10 @@ if [[ ! -f "$DIR/$TARGET" ]]; then
 fi
 
 ln -sf "$TARGET" "$CURRENT_LINK"
+MC_SKINS_DIR="$(cd -- "$DIR/../mc/skins" 2>/dev/null && pwd || true)"
+if [[ -n "$MC_SKINS_DIR" && -f "$MC_SKINS_DIR/catppuccin-${NEXT}.ini" ]]; then
+  ln -sf "catppuccin-${NEXT}.ini" "$MC_SKINS_DIR/catppuccin-current.ini"
+fi
 kitten @ set-colors -a -c "$DIR/$TARGET" >/dev/null 2>&1 || true
 
 if command -v notify-send >/dev/null 2>&1; then

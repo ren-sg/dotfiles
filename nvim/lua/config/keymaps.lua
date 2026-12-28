@@ -8,7 +8,16 @@ local opts = { noremap = true, silent = true }
 -- -----------------------------------------------------------------------------
 map("n", "<F3>", ":NvimTreeToggle<cr>", opts) -- file tree
 map("n", "<F4>", ":AerialToggle<cr>", opts) -- outline
-map("n", "<leader>z", ":ZenMode<cr>", opts) -- zen mode
+map("n", "<leader>z", ":ZenMode<cr>", { noremap = true, silent = true, desc = "Toggle Zen Mode" })
+map(
+  "n",
+  "<leader>m",
+  "<cmd>RenderMarkdown toggle<cr>",
+  { noremap = true, silent = true, desc = "Toggle Markdown render" }
+)
+map("n", "<leader>p", function()
+  require("config.markdown_preview").open_under_cursor()
+end, { noremap = true, silent = true, desc = "Open Mermaid diagram or image in viewer" })
 
 -- NvimTree root control
 map("n", "<leader>tr", function()
@@ -26,7 +35,7 @@ map("n", "<leader>tf", ":NvimTreeFindFile<cr>", { noremap = true, silent = true,
 -- Save (smart save: overwrite if needed)
 map("i", "<C-s>", "<C-o>:write!<cr>", opts)
 map("n", "<C-s>", ":write!<cr>", opts)
-map("n", "<leader>s", ":write!<cr>", opts)
+map("n", "<leader>s", ":write!<cr>", { noremap = true, silent = true, desc = "Save buffer" })
 
 -- -----------------------------------------------------------------------------
 -- Quit
@@ -34,11 +43,10 @@ map("n", "<leader>s", ":write!<cr>", opts)
 map("i", "<C-q>", "<esc>:q<cr>", opts)
 map("n", "<C-q>", ":q<cr>", opts)
 map("v", "<C-q>", "<esc>", opts)
-map("n", "<leader>Q", ":qa!<cr>", opts)
+map("n", "<leader>Q", ":qa!<cr>", { noremap = true, silent = true, desc = "Quit all without saving" })
 
 -- map("n", "<leader>q", ":q<cr>", opts)
--- Закрывает буфер figutive и открывает текущий файл. Нужно для сравнения diff.
--- В обычном режиме закрывает файл
+-- Закрывает окна diff или текущее окно
 map("n", "<leader>q", function()
   if vim.wo.diff then
     local curwin = vim.api.nvim_get_current_win()
@@ -46,14 +54,8 @@ map("n", "<leader>q", function()
     vim.cmd("diffoff!")
 
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-      if win ~= curwin and vim.api.nvim_win_is_valid(win) then
-        local buf = vim.api.nvim_win_get_buf(win)
-        local name = vim.api.nvim_buf_get_name(buf)
-        local ft = vim.bo[buf].filetype
-
-        if vim.wo[win].diff or ft == "fugitive" or name:match("^fugitive://") then
-          pcall(vim.api.nvim_win_close, win, true)
-        end
+      if win ~= curwin and vim.api.nvim_win_is_valid(win) and vim.wo[win].diff then
+        pcall(vim.api.nvim_win_close, win, true)
       end
     end
 
@@ -70,11 +72,11 @@ end, { noremap = true, silent = true, desc = "Quit window or close diff" })
 -- -----------------------------------------------------------------------------
 -- New line below / above
 -- -----------------------------------------------------------------------------
-map("n", "<leader>o", "o<esc>", opts)
-map("n", "<leader>O", "O<esc>", opts)
+map("n", "<leader>o", "o<esc>", { noremap = true, silent = true, desc = "New line below" })
+map("n", "<leader>O", "O<esc>", { noremap = true, silent = true, desc = "New line above" })
 
 -- :only
-map("n", "<leader>wo", ":only<cr>", opts)
+map("n", "<leader>wo", ":only<cr>", { noremap = true, silent = true, desc = "Keep only current window" })
 
 -- Macro replay
 map("n", "Q", "@q", { noremap = true, silent = true })
@@ -92,7 +94,7 @@ map("n", "[l", ":lprev<cr>zz", opts)
 -- -----------------------------------------------------------------------------
 map("n", "]b", ":bnext<cr>", opts)
 map("n", "[b", ":bprev<cr>", opts)
-map("n", "<leader>c", ":bd<cr>", opts)
+map("n", "<leader>c", ":bd<cr>", { noremap = true, silent = true, desc = "Close buffer" })
 
 -- -----------------------------------------------------------------------------
 -- Window movement
@@ -133,11 +135,11 @@ end, { expr = true, noremap = true, silent = true })
 -- -----------------------------------------------------------------------------
 -- Config edit/reload
 -- -----------------------------------------------------------------------------
-map("n", "<leader>i", ":e $MYVIMRC<cr>", opts)
-map("n", "<leader>ic", ":source $MYVIMRC<cr>", opts)
+map("n", "<leader>i", ":e $MYVIMRC<cr>", { noremap = true, silent = true, desc = "Edit init.lua" })
+map("n", "<leader>ic", ":source $MYVIMRC<cr>", { noremap = true, silent = true, desc = "Reload init.lua" })
 
 -- Last buffer
-map("n", "<leader><leader>", "<C-^>", { noremap = true, silent = true })
+map("n", "<leader><leader>", "<C-^>", { noremap = true, silent = true, desc = "Switch to last buffer" })
 
 -- Folding
 map("n", "<Tab>", "za", { noremap = true, silent = true })
@@ -158,35 +160,132 @@ map("n", "<M-l>", ":TmuxNavigateRight<cr>", opts)
 map("n", "<M-\\>", ":TmuxNavigatePrevious<cr>", opts)
 
 -- -----------------------------------------------------------------------------
--- Git (fugitive)
+-- Git (LazyGit + Diffview + Gitsigns)
 -- -----------------------------------------------------------------------------
--- map("n", "<leader>ga", ":Gwrite<cr>", opts)
--- map("n", "<leader>gc", ":Gcommit<cr>", opts)
--- map("n", "<leader>gsh", ":Gpush<cr>", opts)
--- map("n", "<leader>gll", ":Gpull<cr>", opts)
--- map("n", "<leader>gs", ":Gstatus<cr>", opts)
--- map("n", "<leader>gb", ":Gblame<cr>", opts)
-map("n", "<leader>gd", ":Gvdiffsplit!<cr>", opts)
--- map("n", "<leader>gr", ":Gremove<cr>", opts)
-map("n", "gdh", ":diffget //2<cr>", opts)
-map("n", "gdl", ":diffget //3<cr>", opts)
+map("n", "<leader>gg", "<cmd>LazyGit<cr>", { silent = true, desc = "Git: LazyGit" })
 
--- -----------------------------------------------------------------------------
--- Neogit
--- -----------------------------------------------------------------------------
-map("n", "<leader>gq", "<cmd>DiffviewClose<cr>", { silent = true, desc = "Close Diffview" })
-map("n", "<leader>gg", "<cmd>Neogit<cr>", { silent = true, desc = "Neogit" })
+map("n", "<leader>gd", "<cmd>DiffviewOpen<cr>", { silent = true, desc = "Git: Diff working tree" })
+map("n", "<leader>gD", function()
+  local current_file = vim.fn.expand("%:p")
+  local current_dir = vim.fn.expand("%:p:h")
+
+  local raw_branches = vim.fn.systemlist({ "git", "branch", "--all", "--format=%(refname:short)" })
+  if vim.v.shell_error ~= 0 then
+    vim.notify("Not a git repository", vim.log.levels.WARN)
+    return
+  end
+
+  local seen = {}
+  local branches = {}
+  for _, b in ipairs(raw_branches) do
+    local name = vim.trim(b)
+    if name ~= "" and name ~= "HEAD" and not name:match("/HEAD$") and not seen[name] then
+      seen[name] = true
+      table.insert(branches, name)
+    end
+  end
+
+  if #branches == 0 then
+    vim.notify("No git branches found", vim.log.levels.WARN)
+    return
+  end
+
+  local pickers = require("telescope.pickers")
+  local finders = require("telescope.finders")
+  local conf = require("telescope.config").values
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+
+  pickers
+    .new({}, {
+      prompt_title = "Diff vs Branch (<CR>: repo, <C-f>: file, <C-d>: dir)",
+      finder = finders.new_table({ results = branches }),
+      sorter = conf.generic_sorter({}),
+      attach_mappings = function(prompt_bufnr, map_local)
+        local function selected_branch()
+          local entry = action_state.get_selected_entry()
+          actions.close(prompt_bufnr)
+          return entry and entry[1] or nil
+        end
+
+        actions.select_default:replace(function()
+          local branch = selected_branch()
+          if not branch then
+            return
+          end
+          vim.cmd("DiffviewOpen " .. branch .. "...HEAD")
+        end)
+
+        map_local({ "i", "n" }, "<C-f>", function()
+          local branch = selected_branch()
+          if not branch then
+            return
+          end
+          if current_file ~= "" and vim.fn.filereadable(current_file) == 1 then
+            vim.cmd("DiffviewOpen " .. branch .. "...HEAD -- " .. vim.fn.fnameescape(current_file))
+          else
+            vim.notify("No current file to diff", vim.log.levels.WARN)
+          end
+        end)
+
+        map_local({ "i", "n" }, "<C-d>", function()
+          local branch = selected_branch()
+          if not branch then
+            return
+          end
+          if current_dir ~= "" and vim.fn.isdirectory(current_dir) == 1 then
+            vim.cmd("DiffviewOpen " .. branch .. "...HEAD -- " .. vim.fn.fnameescape(current_dir))
+          else
+            vim.notify("No current directory to diff", vim.log.levels.WARN)
+          end
+        end)
+
+        return true
+      end,
+    })
+    :find()
+end, { silent = true, desc = "Git: Diff against branch" })
+map("n", "<leader>gh", "<cmd>DiffviewFileHistory %<cr>", { silent = true, desc = "Git: File history" })
+map("n", "<leader>gH", "<cmd>DiffviewFileHistory<cr>", { silent = true, desc = "Git: Repo history" })
+map("n", "<leader>gq", "<cmd>DiffviewClose<cr>", { silent = true, desc = "Git: Close Diffview" })
+
+map("n", "]h", function()
+  if vim.wo.diff then
+    vim.cmd.normal({ "]c", bang = true })
+  else
+    require("gitsigns").nav_hunk("next")
+  end
+end, { silent = true, desc = "Next git hunk" })
+map("n", "[h", function()
+  if vim.wo.diff then
+    vim.cmd.normal({ "[c", bang = true })
+  else
+    require("gitsigns").nav_hunk("prev")
+  end
+end, { silent = true, desc = "Previous git hunk" })
+map("n", "<leader>gp", function()
+  require("gitsigns").preview_hunk()
+end, { silent = true, desc = "Git: Preview hunk" })
+map("n", "<leader>gS", function()
+  require("gitsigns").stage_hunk()
+end, { silent = true, desc = "Git: Stage hunk" })
+map("x", "<leader>gS", function()
+  require("gitsigns").stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
+end, { silent = true, desc = "Git: Stage selection" })
+map("n", "<leader>gr", function()
+  require("gitsigns").reset_hunk()
+end, { silent = true, desc = "Git: Reset hunk" })
+map("x", "<leader>gr", function()
+  require("gitsigns").reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
+end, { silent = true, desc = "Git: Reset selection" })
+map("n", "<leader>gB", function()
+  require("gitsigns").toggle_current_line_blame()
+end, { silent = true, desc = "Git: Toggle line blame" })
 
 -- -----------------------------------------------------------------------------
 -- Formatter
 -- -----------------------------------------------------------------------------
-map("n", "<leader>f", function()
-  local name = vim.api.nvim_buf_get_name(0)
-  if name:match("^fugitive://") then
-    vim.notify("Format disabled for fugitive buffer", vim.log.levels.WARN)
-    return
-  end
-
+map("n", "<leader>F", function()
   require("conform").format({
     lsp_format = "fallback",
     async = false,
@@ -204,11 +303,140 @@ map({ "n", "x", "o" }, "<leader>k", "<Plug>(easymotion-k)", { remap = true })
 map({ "n", "x", "o" }, "<leader>h", "<Plug>(easymotion-linebackward)", { remap = true })
 
 -- -----------------------------------------------------------------------------
--- Telescope
+-- Telescope (respects project .ignore via rg --no-ignore-vcs when present)
 -- -----------------------------------------------------------------------------
 local builtin = require("telescope.builtin")
-map("n", "<leader>ff", builtin.find_files, { silent = true, desc = "Find files" })
-map("n", "<leader>ag", builtin.live_grep, { silent = true, desc = "Live grep" })
+
+local function has_project_ignore()
+  return vim.fn.filereadable(vim.fn.getcwd() .. "/.ignore") == 1
+end
+
+local function rg_common_args()
+  if has_project_ignore() then
+    return { "--hidden", "--no-ignore-vcs", "--glob", "!.git/*" }
+  end
+  return { "--hidden", "--glob", "!.git/*" }
+end
+
+local function rg_find_command()
+  local cmd = { "rg", "--files" }
+  vim.list_extend(cmd, rg_common_args())
+  return cmd
+end
+
+local function fd_dir_command()
+  local cmd = { "fd", "--type", "d", "--hidden", "--exclude", ".git" }
+  if has_project_ignore() then
+    table.insert(cmd, "--no-ignore-vcs")
+  end
+  return cmd
+end
+
+map("n", "<leader>ff", function()
+  builtin.find_files({ find_command = rg_find_command() })
+end, { silent = true, desc = "Find files" })
+map("n", "<leader>fd", function()
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+  local root = vim.fn.getcwd()
+
+  local function selected_dir(prompt_bufnr)
+    local entry = action_state.get_selected_entry()
+    if not entry then
+      return nil
+    end
+    local path = entry.path or entry[1]
+    if not path or path == "" then
+      return nil
+    end
+    if vim.fn.isabsolutepath(path) == 0 then
+      path = root .. "/" .. path
+    end
+    actions.close(prompt_bufnr)
+    return vim.fs.normalize(path)
+  end
+
+  builtin.find_files({
+    prompt_title = "Find Directory (<CR>: browse, <C-f>: files, <C-g>: grep, <C-o>: tree)",
+    find_command = fd_dir_command(),
+    attach_mappings = function(prompt_bufnr, map_local)
+      actions.select_default:replace(function()
+        local dir = selected_dir(prompt_bufnr)
+        if not dir then
+          return
+        end
+        require("telescope").extensions.file_browser.file_browser({
+          path = dir,
+          cwd = dir,
+          prompt_title = "Browse " .. vim.fn.fnamemodify(dir, ":."),
+        })
+      end)
+
+      map_local({ "i", "n" }, "<C-f>", function()
+        local dir = selected_dir(prompt_bufnr)
+        if not dir then
+          return
+        end
+        builtin.find_files({
+          prompt_title = "Files in " .. vim.fn.fnamemodify(dir, ":."),
+          cwd = dir,
+          find_command = rg_find_command(),
+        })
+      end)
+
+      map_local({ "i", "n" }, "<C-g>", function()
+        local dir = selected_dir(prompt_bufnr)
+        if not dir then
+          return
+        end
+        builtin.live_grep({
+          prompt_title = "Grep in " .. vim.fn.fnamemodify(dir, ":."),
+          cwd = dir,
+          additional_args = rg_common_args,
+        })
+      end)
+
+      map_local({ "i", "n" }, "<C-o>", function()
+        local dir = selected_dir(prompt_bufnr)
+        if not dir then
+          return
+        end
+        require("nvim-tree.api").tree.find_file({ buf = dir, open = true, focus = true })
+      end)
+
+      return true
+    end,
+  })
+end, { silent = true, desc = "Find directory" })
+map("n", "<leader>fe", function()
+  local dir = vim.fn.expand("%:p:h")
+  if dir == "" or vim.fn.isdirectory(dir) == 0 then
+    dir = vim.fn.getcwd()
+  end
+  require("telescope").extensions.file_browser.file_browser({
+    path = dir,
+    cwd = dir,
+    select_buffer = true,
+  })
+end, { silent = true, desc = "File browser (current dir)" })
+map("n", "<leader>fg", function()
+  builtin.live_grep({ additional_args = rg_common_args })
+end, { silent = true, desc = "Find text (live grep)" })
+map("n", "<leader>fw", function()
+  builtin.grep_string({ additional_args = rg_common_args })
+end, { silent = true, desc = "Find word under cursor" })
+map("x", "<leader>fw", function()
+  local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
+  local text = vim.trim(table.concat(lines, " "))
+  local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
+  vim.api.nvim_feedkeys(esc, "x", false)
+  if text == "" then
+    return
+  end
+  builtin.grep_string({ search = text, additional_args = rg_common_args })
+end, { silent = true, desc = "Find selection" })
+map("n", "<leader>fr", builtin.oldfiles, { silent = true, desc = "Recent files" })
+map("n", "<leader>fb", builtin.buffers, { silent = true, desc = "Buffers" })
 map("n", "<leader><CR>", builtin.buffers, { silent = true, desc = "Buffers" })
 map("n", "<leader>y", builtin.current_buffer_fuzzy_find, { silent = true, desc = "Search in current buffer" })
 map("n", "<leader>`", builtin.marks, { silent = true, desc = "Marks" })

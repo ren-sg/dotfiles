@@ -43,6 +43,73 @@ require("lazy").setup({
           lsp_trouble = true,
           gitsigns = true,
           cmp = true,
+          render_markdown = true,
+          which_key = true,
+        },
+
+        highlight_overrides = {
+          all = function()
+            local mocha = require("catppuccin.palettes").get_palette("mocha")
+            local u = require("catppuccin.utils.colors")
+
+            local h1 = mocha.blue
+            local h2 = mocha.mauve
+            local h3 = mocha.peach
+            local h4 = mocha.sky
+            local h5 = mocha.pink
+            local h6 = mocha.lavender
+
+            return {
+              -- Тёмный фон Catppuccin Mocha для Markdown-окон (через winhighlight в autocmds.lua)
+              MarkdownNormal = { bg = mocha.base, fg = mocha.text },
+              MarkdownCursorLine = { bg = u.darken(mocha.surface0, 0.65, mocha.base) },
+              MarkdownEndOfBuffer = { bg = mocha.base, fg = mocha.base },
+
+              -- Заголовки: контрастные Mocha-цвета + тёмные баннеры на базе mocha.base
+              ["@markup.heading.markdown"] = { style = { "bold" } },
+              ["@markup.heading.1.markdown"] = { fg = h1, style = { "bold" } },
+              ["@markup.heading.2.markdown"] = { fg = h2, style = { "bold" } },
+              ["@markup.heading.3.markdown"] = { fg = h3, style = { "bold" } },
+              ["@markup.heading.4.markdown"] = { fg = h4, style = { "bold" } },
+              ["@markup.heading.5.markdown"] = { fg = h5, style = { "bold" } },
+              ["@markup.heading.6.markdown"] = { fg = h6, style = { "bold" } },
+
+              RenderMarkdownH1 = { fg = h1, style = { "bold" } },
+              RenderMarkdownH2 = { fg = h2, style = { "bold" } },
+              RenderMarkdownH3 = { fg = h3, style = { "bold" } },
+              RenderMarkdownH4 = { fg = h4, style = { "bold" } },
+              RenderMarkdownH5 = { fg = h5, style = { "bold" } },
+              RenderMarkdownH6 = { fg = h6, style = { "bold" } },
+
+              RenderMarkdownH1Bg = { bg = u.darken(h1, 0.18, mocha.base) },
+              RenderMarkdownH2Bg = { bg = u.darken(h2, 0.18, mocha.base) },
+              RenderMarkdownH3Bg = { bg = u.darken(h3, 0.15, mocha.base) },
+              RenderMarkdownH4Bg = { bg = u.darken(h4, 0.14, mocha.base) },
+              RenderMarkdownH5Bg = { bg = u.darken(h5, 0.14, mocha.base) },
+              RenderMarkdownH6Bg = { bg = u.darken(h6, 0.14, mocha.base) },
+
+              -- Жирный и курсив
+              ["@markup.strong"] = { fg = mocha.yellow, style = { "bold" } },
+              ["@markup.italic"] = { fg = mocha.flamingo, style = { "italic" } },
+
+              -- Код: тёмные блоки (mocha.mantle) и контрастные плашки inline-кода (без зелёного)
+              ["@markup.raw.markdown_inline"] = { fg = mocha.lavender, bg = mocha.surface0 },
+              ["@markup.raw.block.markdown"] = { fg = mocha.text },
+              RenderMarkdownCode = { bg = mocha.mantle },
+              RenderMarkdownCodeBorder = { bg = mocha.mantle, fg = mocha.surface0 },
+              RenderMarkdownCodeInline = { fg = mocha.lavender, bg = mocha.surface0 },
+
+              -- Ссылки, списки, разделители, цитаты, таблицы
+              RenderMarkdownLink = { fg = mocha.blue, style = { "underline" } },
+              ["@markup.link.label.markdown_inline"] = { fg = mocha.blue, style = { "underline" } },
+              ["@markup.link.url.markdown_inline"] = { fg = mocha.sapphire, style = { "italic", "underline" } },
+              RenderMarkdownBullet = { fg = mocha.blue },
+              RenderMarkdownDash = { fg = mocha.surface1 },
+              RenderMarkdownQuote = { fg = mocha.overlay2 },
+              RenderMarkdownTableHead = { fg = mocha.blue, style = { "bold" } },
+              RenderMarkdownTableRow = { fg = mocha.subtext1 },
+            }
+          end,
         },
       })
 
@@ -77,6 +144,30 @@ require("lazy").setup({
     cmd = { "NvimTreeToggle", "NvimTreeFindFile" },
     config = function()
       local api = require("nvim-tree.api")
+      local project_ignore = require("config.project_ignore")
+      local last_has_ignore = project_ignore.has_ignore(vim.fn.getcwd())
+
+      local function sync_ignore_mode(root_dir)
+        local current = project_ignore.has_ignore(root_dir or vim.fn.getcwd())
+        if current == last_has_ignore then
+          return false
+        end
+
+        last_has_ignore = current
+        local ok, core = pcall(require, "nvim-tree.core")
+        if ok then
+          local explorer = core.get_explorer()
+          if explorer then
+            if explorer.filters and explorer.filters.state then
+              explorer.filters.state.git_ignored = not current
+            end
+            if explorer.opts and explorer.opts.filters then
+              explorer.opts.filters.git_ignored = not current
+            end
+          end
+        end
+        return true
+      end
 
       local function change_root_and_cwd()
         local node = api.tree.get_node_under_cursor()
@@ -95,6 +186,10 @@ require("lazy").setup({
 
         api.tree.change_root(path)
         vim.cmd.cd(vim.fn.fnameescape(path))
+        project_ignore.invalidate()
+        if sync_ignore_mode(path) then
+          api.tree.reload()
+        end
         print("root/cwd: " .. path)
       end
 
@@ -102,6 +197,11 @@ require("lazy").setup({
         view = { width = 40 },
         sync_root_with_cwd = false,
         respect_buf_cwd = false,
+        filters = {
+          git_ignored = not last_has_ignore,
+          dotfiles = false,
+          custom = project_ignore.nvim_tree_filter,
+        },
 
         renderer = {
           icons = {
@@ -142,6 +242,30 @@ require("lazy").setup({
             silent = true,
             desc = "Tree: send path to agy",
           })
+        end,
+      })
+
+      api.events.subscribe(api.events.Event.TreeOpen, function()
+        project_ignore.invalidate()
+        local ok, core = pcall(require, "nvim-tree.core")
+        local root = (ok and core.get_cwd()) or vim.fn.getcwd()
+        if sync_ignore_mode(root) then
+          api.tree.reload()
+        end
+      end)
+
+      local ignore_group = vim.api.nvim_create_augroup("nvim_tree_project_ignore", { clear = true })
+      vim.api.nvim_create_autocmd("BufWritePost", {
+        group = ignore_group,
+        pattern = ".ignore",
+        callback = function()
+          project_ignore.invalidate()
+          local ok, core = pcall(require, "nvim-tree.core")
+          local root = (ok and core.get_cwd()) or vim.fn.getcwd()
+          sync_ignore_mode(root)
+          if api.tree.is_visible() then
+            api.tree.reload()
+          end
         end,
       })
     end,
@@ -257,40 +381,79 @@ require("lazy").setup({
 
   -- Git
   {
-    "tpope/vim-fugitive",
-    cmd = {
-      "Git",
-      "G",
-      "Gdiffsplit",
-      "Gvdiffsplit",
-      "Gwrite",
-      "Gread",
-      "Ggrep",
-      "GMove",
-      "GDelete",
-      "GBrowse",
+    "lewis6991/gitsigns.nvim",
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {
+      current_line_blame = false,
+      current_line_blame_opts = {
+        delay = 300,
+      },
     },
-  },
-
-  {
-    "NeogitOrg/neogit",
-    dependencies = {
-      "nvim-lua/plenary.nvim",
-      "sindrets/diffview.nvim", -- для норм diff UI
-    },
-    cmd = "Neogit",
-    config = function()
-      require("neogit").setup({
-        integrations = {
-          diffview = true,
-        },
-      })
-    end,
   },
 
   {
     "sindrets/diffview.nvim",
-    cmd = { "DiffviewOpen", "DiffviewClose" },
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    cmd = {
+      "DiffviewOpen",
+      "DiffviewClose",
+      "DiffviewFileHistory",
+      "DiffviewToggleFiles",
+      "DiffviewFocusFiles",
+      "DiffviewRefresh",
+    },
+    opts = {
+      enhanced_diff_hl = true,
+      view = {
+        default = {
+          layout = "diff2_vertical",
+        },
+        merge_tool = {
+          layout = "diff3_mixed",
+        },
+        file_history = {
+          layout = "diff2_vertical",
+        },
+      },
+      file_panel = {
+        listing_style = "tree",
+        tree_options = {
+          flatten_dirs = true,
+          folder_statuses = "only_folded",
+        },
+        win_config = {
+          position = "left",
+          width = 28,
+        },
+      },
+      keymaps = {
+        view = {
+          { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
+        },
+        file_panel = {
+          { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
+        },
+        file_history_panel = {
+          { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
+        },
+      },
+    },
+  },
+
+  {
+    "kdheepak/lazygit.nvim",
+    dependencies = { "nvim-lua/plenary.nvim" },
+    cmd = {
+      "LazyGit",
+      "LazyGitConfig",
+      "LazyGitCurrentFile",
+      "LazyGitFilter",
+      "LazyGitFilterCurrentFile",
+    },
+    init = function()
+      vim.g.lazygit_floating_window_scaling_factor = 0.92
+      vim.g.lazygit_floating_window_border_chars = { "╭", "─", "╮", "│", "╯", "─", "╰", "│" }
+    end,
   },
 
   -- Tmux
@@ -305,28 +468,134 @@ require("lazy").setup({
     end,
   },
 
+  -- Markdown
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    ft = { "markdown" },
+    cmd = { "RenderMarkdown" },
+    opts = {
+      render_modes = { "n", "c", "t" },
+      anti_conceal = {
+        enabled = true,
+        ignore = {
+          code_background = true,
+          head_background = true,
+          head_border = true,
+          indent = true,
+          sign = true,
+          virtual_lines = true,
+        },
+      },
+      heading = {
+        sign = false,
+        position = "inline",
+        icons = { "󰲡 ", "󰲣 ", "󰲥 ", "󰲧 ", "󰲩 ", "󰲫 " },
+        width = "full",
+        left_pad = 1,
+        right_pad = 1,
+        border = { true, true, false, false, false, false },
+        border_virtual = false,
+        above = "▄",
+        below = "▀",
+      },
+      code = {
+        sign = false,
+        width = "full",
+        left_pad = 2,
+        right_pad = 2,
+        language_pad = 1,
+        border = "thin",
+        inline_pad = 1,
+      },
+      bullet = {
+        icons = { "●", "○", "◆", "◇" },
+        left_pad = 1,
+        right_pad = 1,
+      },
+      checkbox = {
+        enabled = true,
+        right_pad = 1,
+      },
+      pipe_table = {
+        preset = "round",
+        cell = "padded",
+        padding = 1,
+      },
+      quote = {
+        icon = "▎",
+      },
+      dash = {
+        icon = "─",
+        width = "full",
+      },
+    },
+  },
+
+  -- Keymap hints
+  {
+    "folke/which-key.nvim",
+    event = "VeryLazy",
+    opts = {
+      delay = 300,
+      spec = {
+        { "<leader>a", group = "Agy" },
+        { "<leader>f", group = "Find" },
+        { "<leader>g", group = "Git" },
+        { "<leader>t", group = "Tree" },
+        { "<leader>w", group = "Window" },
+      },
+    },
+  },
+
   -- Telescope
   {
     "nvim-telescope/telescope.nvim",
     lazy = false,
     dependencies = {
       "nvim-lua/plenary.nvim",
+      "nvim-tree/nvim-web-devicons",
+      { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
+      "nvim-telescope/telescope-file-browser.nvim",
     },
     config = function()
-      require("telescope").setup({
+      local telescope = require("telescope")
+      telescope.setup({
         defaults = {
+          vimgrep_arguments = {
+            "rg",
+            "--color=never",
+            "--no-heading",
+            "--with-filename",
+            "--line-number",
+            "--column",
+            "--smart-case",
+            "--trim",
+          },
           layout_strategy = "horizontal",
           layout_config = {
             prompt_position = "top",
           },
           sorting_strategy = "ascending",
         },
-        pickers = {
-          find_files = {
-            hidden = true,
+        extensions = {
+          fzf = {
+            fuzzy = true,
+            override_generic_sorter = true,
+            override_file_sorter = true,
+            case_mode = "smart_case",
+          },
+          file_browser = {
+            grouped = true,
+            hidden = { file_browser = true, folder_browser = true },
+            hijack_netrw = false,
+            respect_gitignore = false,
+            select_buffer = true,
           },
         },
       })
+      pcall(telescope.load_extension, "fzf")
+      pcall(telescope.load_extension, "file_browser")
     end,
   },
 

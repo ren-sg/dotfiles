@@ -30,47 +30,62 @@ auc({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
   end,
 })
 
--- Отключение форматирования и LSP в буферах fugitive
-auc({ "BufReadPost", "BufWinEnter", "BufEnter" }, {
+-- Комфортное чтение Markdown: перенос по словам, без colorcolumn и listchars
+auc("FileType", {
   group = group,
-  pattern = "fugitive://*",
+  pattern = "markdown",
   callback = function(args)
-    vim.bo[args.buf].filetype = "fugitive"
-    local name = vim.api.nvim_buf_get_name(args.buf)
-    if name:match("%.php$") then
-      vim.bo[args.buf].syntax = "php"
-    end
-    vim.diagnostic.enable(false, { bufnr = args.buf })
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.breakindent = true
+    vim.opt_local.breakindentopt = "shift:2"
+    vim.opt_local.colorcolumn = ""
+    vim.opt_local.list = false
 
-    for _, client in ipairs(vim.lsp.get_clients({ bufnr = args.buf })) do
-      if client.name == "phpactor" then
-        vim.lsp.buf_detach_client(args.buf, client.id)
+    vim.keymap.set("n", "j", function()
+      if vim.v.count > 5 then
+        return "m'" .. vim.v.count .. "j"
       end
-    end
+      return vim.v.count == 0 and "gj" or "j"
+    end, { buffer = args.buf, expr = true, noremap = true, silent = true })
+
+    vim.keymap.set("n", "k", function()
+      if vim.v.count > 5 then
+        return "m'" .. vim.v.count .. "k"
+      end
+      return vim.v.count == 0 and "gk" or "k"
+    end, { buffer = args.buf, expr = true, noremap = true, silent = true })
+
+    vim.keymap.set("n", "gx", function()
+      require("config.markdown_preview").open_link_under_cursor()
+    end, { buffer = args.buf, noremap = true, silent = true, desc = "Open Markdown link under cursor" })
   end,
 })
 
--- Нажатие на Enter в :Git интерфейсе открывает файл и закрывает окно figutive
-auc("FileType", {
+-- Более тёмный фон (Catppuccin Mocha) для обычных Markdown-буферов
+local markdown_winhl = table.concat({
+  "Normal:MarkdownNormal",
+  "NormalNC:MarkdownNormal",
+  "SignColumn:MarkdownNormal",
+  "FoldColumn:MarkdownNormal",
+  "EndOfBuffer:MarkdownEndOfBuffer",
+  "CursorLine:MarkdownCursorLine",
+}, ",")
+
+auc({ "BufWinEnter", "FileType" }, {
   group = group,
-  pattern = "fugitive",
   callback = function(args)
-    vim.keymap.set("n", "<CR>", function()
-      local line = vim.api.nvim_get_current_line()
-      local path = line:match("^%S+%s+(.+)$")
-
-      if not path or path == "" then
-        return
-      end
-
-      local fugitive_win = vim.api.nvim_get_current_win()
-
-      vim.cmd("wincmd p")
-      vim.cmd("edit " .. vim.fn.fnameescape(path))
-
-      if vim.api.nvim_win_is_valid(fugitive_win) then
-        vim.api.nvim_win_close(fugitive_win, true)
-      end
-    end, { buffer = args.buf, noremap = true, silent = true, desc = "Open file and close fugitive" })
+    if vim.bo[args.buf].buftype ~= "" then
+      return
+    end
+    local win = vim.fn.bufwinid(args.buf)
+    if win == -1 or not vim.api.nvim_win_is_valid(win) then
+      return
+    end
+    if vim.bo[args.buf].filetype == "markdown" then
+      vim.wo[win].winhighlight = markdown_winhl
+    elseif vim.wo[win].winhighlight == markdown_winhl then
+      vim.wo[win].winhighlight = ""
+    end
   end,
 })

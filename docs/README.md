@@ -10,10 +10,13 @@
 
 | Каталог / файл в репозитории | Целевой путь в системе | Назначение |
 | :--- | :--- | :--- |
-| `nvim/` | `~/.config/nvim` | Конфигурация Neovim 0.13, `lua/config/agy.lua`, `scripts/open-in-nvim.sh`, `stylua.toml` |
+| `nvim/` | `~/.config/nvim` | Конфигурация Neovim 0.13, `lua/config/agy.lua`, `lua/config/markdown_preview.lua`, `scripts/open-in-nvim.sh`, `stylua.toml` |
 | `kitty/` | `~/.config/kitty` | `kitty.conf`, `open-actions.conf`, темы Catppuccin, `current-theme.conf`, `switch-theme.sh` |
 | `tmux/tmux.agy.conf` | `~/.tmux.agy.conf` | Пользовательские настройки tmux (подключаются из `~/.tmux.conf.local`) |
 | `agy/catppuccin-frappe.json` | `~/.gemini/antigravity-cli/themes/catppuccin-frappe.json` | Нативная JSON-тема Catppuccin Frappé для `agy` |
+| `mc/skins/` | `~/.local/share/mc/skins` | 16M TrueColor-скины Catppuccin (Mocha, Macchiato, Frappé) для Midnight Commander |
+| `mc/ini` | `~/.config/mc/ini` (копия, без симлинка) | Настройки MC (`skin=catppuccin-current`); не симлинк из-за `auto_save_setup=true` |
+| `www/.ignore.bitrix24.template` | — | Шаблон `.ignore` для Bitrix24 под `rg`/`fd`/Telescope (глобально скрыт через `~/.config/git/ignore`, используется скиллом `project-search-ignore`) |
 | `docs/` | — | Эта документация и шпаргалка [HOTKEYS.md](./HOTKEYS.md) |
 
 ### Быстрая привязка на новой машине
@@ -28,6 +31,11 @@ ln -sf ~/Git/ren-sg/dotfiles/tmux/tmux.agy.conf ~/.tmux.agy.conf
 mkdir -p ~/.gemini/antigravity-cli/themes
 ln -sf ~/Git/ren-sg/dotfiles/agy/catppuccin-frappe.json \
   ~/.gemini/antigravity-cli/themes/catppuccin-frappe.json
+
+# Скины и конфиг Midnight Commander
+mkdir -p ~/.local/share/mc ~/.config/mc
+ln -s ~/Git/ren-sg/dotfiles/mc/skins ~/.local/share/mc/skins
+cp ~/Git/ren-sg/dotfiles/mc/ini ~/.config/mc/ini
 
 # В ~/.tmux.conf.local добавить одну строку:
 # source-file -q ~/.tmux.agy.conf
@@ -115,21 +123,31 @@ flowchart TD
 ## 3. Доработки и исправления Neovim 0.13
 
 - **`nvim/lua/config/options.lua`**:
-  - добавлены `g.agy_enabled = true`, `opt.autoread = true`, `opt.updatetime = 300`;
+  - добавлены `g.agy_enabled = true`, `g.EasyMotion_do_mapping = 0` (чтобы EasyMotion не перезаписывал `<leader><leader>`), `opt.autoread = true`, `opt.updatetime = 300`;
   - удалены `opt.lazyredraw = true` (конфликтует с современными floating UI), устаревший `g.NVIM_TUI_ENABLE_TRUE_COLOR = 1` и дубль `vim.opt.termguicolors = true`.
 - **`nvim/lua/config/autocmds.lua`**:
   - добавлена автокоманда `checktime` на `FocusGained`, `BufEnter`, `CursorHold`, `CursorHoldI` — открытые буферы обновляются сами после правок от `agy`;
-  - в `fugitive://*` подсветка `syntax = "php"` выставляется только для файлов `*.php`.
+  - добавлены локальные настройки буфера для `markdown` (`wrap`, `linebreak`, `breakindent`, без `colorcolumn` и `listchars`, визуальная навигация `gj`/`gk`).
 - **`nvim/lua/config/lazy.lua`**:
-  - в `on_attach` плагина `nvim-tree.lua` добавлен маппинг `A` для передачи файла или директории под курсором в `agy`.
+  - в `on_attach` плагина `nvim-tree.lua` добавлен маппинг `A` для передачи файла или директории под курсором в `agy`, подключена фильтрация по проектному `.ignore` (`lua/config/project_ignore.lua`);
+  - добавлены `render-markdown.nvim` (с кастомной палитрой в `catppuccin` `highlight_overrides.all`), `which-key.nvim` (`delay = 300`, группы `Agy`, `Find`, `Git`, `Tree`, `Window`), а также интеграции `catppuccin`: `render_markdown = true` и `which_key = true`;
+  - обновлён Git-стек: `gitsigns.nvim` (полоски изменений, ханки, blame), `diffview.nvim` (`listing_style = "tree"`, `enhanced_diff_hl = true`, `merge_tool.layout = "diff3_mixed"`) и `lazygit.nvim` (`~/.local/bin/lazygit` + `~/.config/lazygit/config.yml`); удалены `vim-fugitive` и `neogit`;
+  - расширен `telescope.nvim`: подключены `nvim-web-devicons`, `telescope-fzf-native.nvim` (C-сортировщик `libfzf.so`) и `telescope-file-browser.nvim` (`grouped = true`, показ скрытых файлов/папок), настроены `vimgrep_arguments` под `rg`.
+- **`nvim/lua/config/project_ignore.lua`**:
+  - парсер проектного `.ignore` (синтаксис `.gitignore`, поддержка `!`, `/`, `**`, кэширование по `mtime`/`size`) для `nvim-tree.lua`; при наличии `.ignore` перекрывает `.gitignore` и автообновляет дерево при сохранении `.ignore`.
+- **`nvim/lua/config/markdown_preview.lua`**:
+  - pure-Lua просмотр Mermaid-диаграмм и картинок под курсором без сторонних Neovim-плагинов: рендерит ```` ```mermaid ```` через `mmdc -t dark -b #303446 -s 3` (кеш в `~/.cache/nvim/mermaid/`) и открывает PNG или локальную картинку в `loupe` (фоллбэк `xdg-open`), а URL — через `vim.ui.open`.
 - **`nvim/lua/config/keymaps.lua`**:
-  - подключён `require("config.agy").setup()` и все маппинги `<leader>a...` (не конфликтуют с `<leader>ag` для `live_grep`);
+  - подключён `require("config.agy").setup()` и все маппинги `<leader>a...` (`<leader>ag` удалён и заменён на `<leader>fg`, чтобы `<leader>a*` принадлежал только `agy`);
+  - форматирование перенесено с `<leader>f` на `<leader>F` (`Space + Shift + f`), освободив `<leader>f*` под поиск: `<leader>ff` (`find_files`), `<leader>fd` (поиск директорий через `fd` с действиями `<CR>`/`<C-f>`/`<C-g>`/`<C-o>`), `<leader>fe` (`file_browser` в папке текущего файла), `<leader>fg` (`live_grep`), `<leader>fw` (`grep_string` для слова/выделения), `<leader>fr` (`oldfiles`), `<leader>fb` (`buffers`) — с автоматическим `--no-ignore-vcs` при наличии `.ignore` в `cwd`;
+  - добавлены `<leader>m` (`:RenderMarkdown toggle`) и `<leader>p` (`markdown_preview.open_under_cursor()`);
+  - добавлены поля `desc` к `<leader>`-маппингам для корректных подсказок `which-key`;
   - исправлен баг `<C-c>` в Visual mode (`"+yi` → `"+y`, убран переход в Insert mode после копирования);
   - `[d` / `]d` переведены с deprecated `vim.diagnostic.goto_prev`/`goto_next` на `vim.diagnostic.jump({ count = ±1, float = true })`;
   - убран конфликтный маппинг `<leader>` → `<Plug>(easymotion-prefix)` в `n/x/o` (оставлены `s` и `<leader>h/j/k/l`);
   - исправлен `<leader>tr` (вызов `require("nvim-tree.api").tree.change_root(...)` вместо несуществующей команды `:NvimTreeChangeRoot`).
 - **`nvim/stylua.toml`**:
-  - зафиксированы `indent_type = "Spaces"`, `indent_width = 2`, `column_width = 120`, чтобы `<leader>f` не переформатировал конфиг в табы.
+  - зафиксированы `indent_type = "Spaces"`, `indent_width = 2`, `column_width = 120`, чтобы `<leader>F` не переформатировал конфиг в табы.
 
 ---
 
@@ -183,6 +201,17 @@ text_composition_strategy legacy
   ~/.config/kitty/switch-theme.sh frappe
   ```
 - интерактивный выбор из всей библиотеки тем Kitty: `kitten themes`.
+
+### Скины Midnight Commander (`mc/skins/` и `mc/ini`)
+
+Дефолтный скин MC использует ANSI `blue` (`color4`) как фон, поэтому с палитрой Catppuccin он выглядит ярко-голубым. Для MC 4.8.33 добавлены нативные 16M TrueColor-скины (`truecolors = true`):
+- `mc/skins/catppuccin-mocha.ini` — по умолчанию (`catppuccin-current.ini -> catppuccin-mocha.ini`);
+- `mc/skins/catppuccin-macchiato.ini`;
+- `mc/skins/catppuccin-frappe.ini`.
+
+`kitty/switch-theme.sh` (клавиша **`Ctrl+Shift+F2`** в Kitty) синхронно переключает симлинк `catppuccin-current.ini` — при следующем запуске MC автоматически подхватит выбранную тему (либо её можно выбрать вручную через **F9 → Настройки → Оформление**).
+
+`mc/ini` хранится как отслеживаемая копия (а не симлинк на `~/.config/mc/ini`), потому что при `auto_save_setup=true` MC атомарно перезаписывает `ini` через `rename()` при выходе.
 
 ### Открытие ссылок в `kitty/`
 

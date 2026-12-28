@@ -92,6 +92,7 @@ vim.opt.undodir = {
 -- Plugin globals/configs (Vimscript plugins)
 
 -- EasyMotion
+g.EasyMotion_do_mapping = 0
 g.EasyMotion_use_smartsign_us = 1
 g.EasyMotion_smartcase = 1
 

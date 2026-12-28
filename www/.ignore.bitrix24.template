@@ -1,0 +1,207 @@
+# =============================================================================
+# Bitrix24 — шаблон .ignore для ripgrep / fd / ag / Telescope
+# Используется с флагом --no-ignore-vcs (игнорирует .gitignore, читает .ignore).
+# Глобально скрыт от Git через ~/.config/git/ignore.
+# Основа: .idea/www.iml (excludeFolder / excludePattern) и .gitignore проекта.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Базовые исключения (всегда активны)
+# -----------------------------------------------------------------------------
+.git/
+.ignore
+
+# IDE / OS / tooling
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+.cursor/
+.docs/
+.devin/
+
+# Пользовательский контент и runtime / кеши / временные каталоги
+/upload/
+**/cache/
+**/managed_cache/
+**/stack_cache/
+**/html_cache/
+**/resize_cache/
+**/tmp/
+
+# Сборки, минифицированные файлы, source maps, шрифты, вектор (из www.iml)
+dist/
+*.min.*
+*.bundle.*
+*.map
+*.map.*
+*.svg
+*.woff
+*.woff2
+*.ttf
+*.eot
+
+# Логи, дампы БД, архивы, бэкапы (из www.iml и .gitignore)
+*.log
+*.log.*
+*.sql
+*.sql.*
+*.dump
+*.tar
+*.tar.*
+*.zip
+*.rar
+*.7z
+*.bak
+*.bak.*
+*.bak[0-9]*
+*.bak[0-9]*.*
+*.bak-*
+*_backup
+*.old
+*.orig
+*.prev
+*.swp
+*~
+*.phpunit.cache*
+.entity_key
+
+# Секреты и медиа-отчёты аудита
+.env
+.env.*
+!.env.example
+auth.json
+/report/*.pdf
+/report/*.png
+/report/*.jpg
+
+# -----------------------------------------------------------------------------
+# Vendor / Node (по умолчанию исключены)
+# -----------------------------------------------------------------------------
+/vendor/
+/local/vendor/
+/local/modules/*/vendor/
+node_modules/
+
+# -----------------------------------------------------------------------------
+# Ядро Bitrix (/bitrix/)
+# Примечание: если НЕ нужен ни один из каталогов ядра ниже — замените блок
+# на одну строку `/bitrix/`.
+# Если нужен хотя бы один — используйте `/bitrix/*` + нужные `!/bitrix/<dir>/`.
+# -----------------------------------------------------------------------------
+/bitrix/*
+
+# [Опция] Модули ядра (без install/ и логов)
+# !/bitrix/modules/
+# /bitrix/modules/*/install/
+# /bitrix/modules/*.log
+# /bitrix/modules/updater*.log
+# /bitrix/modules/*_error.log
+
+# [Опция] JS ядра (dist/, *.min.*, *.bundle.*, *.map* уже исключены выше)
+# !/bitrix/js/
+
+# [Опция] Компоненты ядра
+# !/bitrix/components/
+
+# -----------------------------------------------------------------------------
+# Служебные каталоги проекта и агентов (по умолчанию включены в поиск)
+# Раскомментируйте, если хотите исключить их из поиска:
+# -----------------------------------------------------------------------------
+# /.dev/
+# /.agents/
+
+# -----------------------------------------------------------------------------
+# Штатные публичные разделы и stub-файлы B24 в корне (из .gitignore)
+# Удалите или закомментируйте блок, если нужно искать по корневым разделам.
+# -----------------------------------------------------------------------------
+/agent_contract/
+/ai/
+/apconnect/
+/app/
+/auth/
+/automation/
+/bi/
+/biconnector/
+/bizproc/
+/bizprocdesigner/
+/booking/
+/calendar/
+/call/
+/collaboration/
+/company/
+/conference/
+/configs/
+/crm/
+/departments/
+/desktop_app/
+/desktop_menu/
+/devops/
+/docs/
+/einvoice/
+/gotobot/
+/guest/
+/hr/
+/images/
+/kb/
+/knowledge/
+/mail/
+/market/
+/marketing/
+/marketplace/
+/mobile/
+/note/
+/oauth/
+/onec/
+/online/
+/page/
+/pub/
+/rpa/
+/saleshub/
+/search/
+/services/
+/settings/
+/shop/
+/sign/
+/sitemap/
+/sites/
+/spaces/
+/stream/
+/tasks/
+/telephony/
+/terminal/
+/timeman/
+/vote-result/
+/welcome/
+/wizards/
+/workgroups/
+
+# Штатные корневые stub-файлы дистрибутива
+/404.php
+/auth.php
+/blank.php
+/desktop.php
+/favicon.ico
+/index.php
+/index_old.php
+/license_restriction.php
+/robots.txt
+/storage.php
+/urlrewrite.php
+/ustat.php
+
+# Штатные разделы report и веб-утилиты
+/report/analytics/
+/report/telephony/
+/adminer.php
+/adminer*.php
+/phpmyadmin/
+/pma/
+/info.php
+/test.php

@@ -29,6 +29,8 @@
 
 ## 2. Neovim (`keymaps.lua` и `lazy.lua`)
 
+> После нажатия `Space` через 300 мс всплывает подсказка по хоткеям **`which-key.nvim`** (группы `Agy`, `Find`, `Git`, `Tree`, `Window`).
+
 ### Файлы и навигация
 
 | Хоткей | Режим | Действие |
@@ -42,20 +44,32 @@
 | `<leader>z` | Normal | Переключить `ZenMode` |
 | `-` | Normal | Открыть каталог текущего файла (как `vim-vinegar`) |
 
+### Markdown и Mermaid
+
+| Хоткей | Режим | Действие |
+| :--- | :--- | :--- |
+| `<leader>m` | Normal | Включить / выключить рендеринг Markdown (`render-markdown.nvim`) |
+| `<leader>p` | Normal | Открыть Mermaid-диаграмму (рендер PNG `-s 3`, кеш `~/.cache/nvim/mermaid/`) или картинку под курсором в `loupe` (фоллбэк `xdg-open`) |
+| `gx` | Normal (markdown) | Открыть ссылку под курсором (`https://` → браузер, `file://` или локальный файл с `#L20-L21` → в Neovim на нужной строке) |
+
 ### Поиск (Telescope)
 
-| Хоткей | Действие |
-| :--- | :--- |
-| `<leader>ff` | Поиск файлов (`find_files`, со скрытыми) |
-| `<leader>ag` | Поиск по тексту (`live_grep`) |
-| `<leader><CR>` | Список открытых буферов |
-| `<leader>y` | Нечёткий поиск по текущему буферу |
-| `<leader>\`` | Метки (`marks`) |
-| `<leader>fc` | Выбор цветовой схемы |
-| `<leader>fh` | Поиск по справке (`help_tags`) |
-| `<leader>gs` | Git status |
-| `<leader>gc` | Git commits |
-| `<leader>gb` | Git branches |
+| Хоткей | Режим | Действие |
+| :--- | :--- | :--- |
+| `<leader>ff` | Normal | Поиск файлов (`find_files` через `rg`; при наличии `.ignore` в корне использует `--no-ignore-vcs`) |
+| `<leader>fd` | Normal | Поиск директорий (`fd --type d`; внутри: `<CR>` → `file_browser`, `<C-f>` → `find_files`, `<C-g>` → `live_grep`, `<C-o>` → `NvimTree`) |
+| `<leader>fe` | Normal | Файловый браузер Telescope (`file_browser` в папке текущего файла: папки сверху, файлы снизу; `<CR>` — войти/открыть, `<BS>` в Insert / `h` или `-` в Normal — на уровень выше) |
+| `<leader>fg` | Normal | Поиск по тексту (`live_grep` через `rg`, с поддержкой `.ignore`) |
+| `<leader>fw` | Normal / Visual | Поиск слова под курсором или выделения (`grep_string`, с поддержкой `.ignore`) |
+| `<leader>fr` | Normal | Недавно открытые файлы (`oldfiles`) |
+| `<leader>fb` / `<leader><CR>` | Normal | Список открытых буферов |
+| `<leader>y` | Normal | Нечёткий поиск по текущему буферу |
+| `<leader>\`` | Normal | Метки (`marks`) |
+| `<leader>fc` | Normal | Выбор цветовой схемы |
+| `<leader>fh` | Normal | Поиск по справке (`help_tags`) |
+| `<leader>gs` | Normal | Git status |
+| `<leader>gc` | Normal | Git commits |
+| `<leader>gb` | Normal | Git branches |
 
 ### LSP, диагностика и форматирование
 
@@ -70,7 +84,7 @@
 | `<leader>ca` | Code actions |
 | `<leader>e` | Показать диагностику во floating-окне |
 | `[d` / `]d` | Предыдущая / следующая диагностика (`vim.diagnostic.jump`) |
-| `<leader>f` | Форматировать буфер (`conform.nvim`, отключено в `fugitive://`) |
+| `<leader>F` | Форматировать буфер (`conform.nvim`, `Space + Shift + f`) |
 
 ### Редактирование, буферы и сохранение
 
@@ -78,7 +92,7 @@
 | :--- | :--- | :--- |
 | `<C-s>` / `<leader>s` | Insert / Normal | Сохранить (`:write!`) |
 | `<C-q>` | Normal / Insert / Visual | Закрыть окно / выйти из Insert или Visual |
-| `<leader>q` | Normal | Закрыть diff/fugitive или текущее окно (предупредит при несохранённых правках) |
+| `<leader>q` | Normal | Закрыть diff или текущее окно (предупредит при несохранённых правках) |
 | `<leader>Q` | Normal | Выйти без сохранения (`:qa!`) |
 | `]b` / `[b` | Normal | Следующий / предыдущий буфер |
 | `<leader>c` | Normal | Закрыть текущий буфер (`:bd`) |
@@ -95,15 +109,23 @@
 | `Q` | Normal | Повторить макрос из регистра `q` (`@q`) |
 | `<leader>i` / `<leader>ic` | Normal | Открыть / перезагрузить `$MYVIMRC` |
 
-### Git
+### Git (`LazyGit` + `Diffview` + `Gitsigns`)
 
-| Хоткей | Действие |
-| :--- | :--- |
-| `<leader>gg` | Открыть `Neogit` |
-| `<leader>gq` | Закрыть `Diffview` |
-| `<leader>gd` | Открыть 3-way diff (`:Gvdiffsplit!`) |
-| `gdh` / `gdl` | Принять изменения слева (`//2`) / справа (`//3`) |
-| `<CR>` (в буфере `fugitive`) | Открыть файл и закрыть окно fugitive |
+| Хоткей | Режим | Действие |
+| :--- | :--- | :--- |
+| `<leader>gg` | Normal | Открыть `LazyGit` во floating-окне |
+| `<leader>gd` | Normal | Открыть `DiffviewOpen` (текущие изменения, дерево файлов слева + diff справа) |
+| `<leader>gD` | Normal | Выбрать ветку в Telescope и открыть diff против `HEAD` (`<CR>`: весь репозиторий, `<C-f>`: текущий файл, `<C-d>`: текущий каталог) |
+| `<leader>gh` | Normal | История текущего файла (`DiffviewFileHistory %`) |
+| `<leader>gH` | Normal | История репозитория (`DiffviewFileHistory`) |
+| `q` (внутри Diffview) / `<leader>gq` | Normal | Закрыть `Diffview` |
+| `<leader>b` / `g<C-x>` (внутри Diffview) | Normal | Скрыть/показать панель файлов / переключить раскладку (`diff2_vertical` ↔ `diff2_horizontal`) |
+| `]h` / `[h` | Normal | Следующий / предыдущий git hunk (в режиме diff работает как `]c` / `[c`) |
+| `<leader>gp` | Normal | Превью текущего git hunk (`gitsigns`) |
+| `<leader>gS` | Normal / Visual | Stage текущего hunk или выделенных строк |
+| `<leader>gr` | Normal / Visual | Reset текущего hunk или выделенных строк |
+| `<leader>gB` | Normal | Включить / выключить inline git blame для текущей строки |
+| `<leader>gs` / `gc` / `gb` | Normal | Быстрые Telescope-пикеры: status / commits / branches |
 
 ### Окна Neovim и панели tmux
 
