@@ -141,7 +141,7 @@
 
 | Хоткей | Действие |
 | :--- | :--- |
-| `Ctrl+Shift+Click` | Открыть `file://` ссылку в активной панели Neovim на нужной строке |
+| `Ctrl+Shift+Click` | Открыть `file://` ссылку или распознанный путь к файлу (в т.ч. в истории прокрутки tmux) в активной панели Neovim на нужной строке |
 | `Ctrl+Shift+O` | Режим hints (`regex`): выбор видимого `file://` URL или пути (`path/file:line`) и открытие в Neovim |
 | `Ctrl+Shift+F2` | Переключить тему Kitty по кругу: `Mocha → Macchiato → Frappé → Mocha` |
 | `Ctrl+Shift+F5` | Перезагрузить `kitty.conf` |

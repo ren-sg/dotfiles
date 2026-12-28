@@ -14,6 +14,11 @@ fi
 # Убираем схему file://, если передали полный URL
 FILE_PATH="${RAW_PATH#file://}"
 
+# Раскрываем ~/ в домашний каталог
+if [[ "$FILE_PATH" == "~/"* ]]; then
+  FILE_PATH="${HOME}/${FILE_PATH#\~/}"
+fi
+
 # Если фрагмент передан прямо в пути (path#L10-L20)
 if [[ -z "$FRAGMENT" && "$FILE_PATH" == *"#"* ]]; then
   FRAGMENT="${FILE_PATH#*#}"
@@ -62,19 +67,35 @@ if command -v tmux >/dev/null 2>&1 && tmux list-clients >/dev/null 2>&1; then
   ACTIVE_TARGET="$(tmux list-clients -F '#{client_activity}	#{session_id}:#{window_id}' 2>/dev/null | sort -rn | head -n1 | cut -f2 || true)"
 fi
 
-# Разрешаем относительные пути от cwd активной панели tmux или панели nvim
+# Разрешаем относительные пути от cwd активной панели tmux, панели nvim или других панелей окна
 if [[ "$FILE_PATH" != /* && -n "$ACTIVE_TARGET" ]]; then
   ACTIVE_CWD="$(tmux display-message -t "$ACTIVE_TARGET" -p '#{pane_current_path}' 2>/dev/null || true)"
   if [[ -n "$ACTIVE_CWD" && -e "$ACTIVE_CWD/$FILE_PATH" ]]; then
     FILE_PATH="$ACTIVE_CWD/$FILE_PATH"
   else
+    RESOLVED=""
     while IFS=$'\t' read -r _pane_id sock pane_cwd; do
       if [[ -n "$sock" && -S "$sock" && -n "$pane_cwd" && -e "$pane_cwd/$FILE_PATH" ]]; then
         FILE_PATH="$pane_cwd/$FILE_PATH"
+        RESOLVED=1
         break
       fi
     done < <(tmux list-panes -t "$ACTIVE_TARGET" -F '#{pane_id}	#{@nvim_socket}	#{pane_current_path}' 2>/dev/null || true)
+
+    if [[ -z "$RESOLVED" ]]; then
+      while IFS=$'\t' read -r pane_cwd; do
+        if [[ -n "$pane_cwd" && -e "$pane_cwd/$FILE_PATH" ]]; then
+          FILE_PATH="$pane_cwd/$FILE_PATH"
+          break
+        fi
+      done < <(tmux list-panes -t "$ACTIVE_TARGET" -F '#{pane_current_path}' 2>/dev/null || true)
+    fi
   fi
+fi
+
+# Нормализуем существующий путь (например, ../foo или ./bar) без дублей буферов в Neovim
+if [[ -e "$FILE_PATH" ]] && command -v realpath >/dev/null 2>&1; then
+  FILE_PATH="$(realpath -- "$FILE_PATH")"
 fi
 
 # Нетекстовые файлы (картинки, PDF, медиа) отдаём системному xdg-open

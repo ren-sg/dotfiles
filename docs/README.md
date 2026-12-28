@@ -215,8 +215,8 @@ text_composition_strategy legacy
 
 ### Открытие ссылок в `kitty/`
 
-- `kitty/open-actions.conf` — перехватывает `protocol file` и запускает `~/.config/nvim/scripts/open-in-nvim.sh "${FILE_PATH}" "${FRAGMENT}"`.
-- `kitty/kitty.conf` — хоткей `Ctrl+Shift+O` запускает `kitten hints --type=regex` для видимых `file://...` URL, абсолютных и относительных путей (с `#L100`, `#L230-L260`, `:230`), и передаёт выбранную ссылку в `open-in-nvim.sh`.
+- `kitty/open-actions.conf` — перехватывает `protocol file` (включая `file://` и пути со `/`) и правило `url` для имён файлов без `/` с номером строки (`file.lua:42`, `file.md#L10-L20`), передавая их в `~/.config/nvim/scripts/open-in-nvim.sh`.
+- `kitty/kitty.conf` — `detect_url_regex` подсвечивает и делает кликабельными (`Ctrl+Shift+Click`) файловые пути под курсором (в т.ч. в истории прокрутки tmux, где OSC 8 обрезается), а хоткей `Ctrl+Shift+O` запускает `kitten hints --type=regex` для видимых `file://...` URL и путей, передавая выбранную ссылку в `open-in-nvim.sh`.
 
 ### Тема для Antigravity CLI (`agy/catppuccin-frappe.json`)
 
