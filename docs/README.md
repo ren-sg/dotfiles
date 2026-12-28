@@ -10,7 +10,8 @@
 
 | Каталог / файл в репозитории | Целевой путь в системе | Назначение |
 | :--- | :--- | :--- |
-| `nvim/` | `~/.config/nvim` | Конфигурация Neovim 0.13, `lua/config/agy.lua`, `lua/config/markdown_preview.lua`, `scripts/open-in-nvim.sh`, `stylua.toml` |
+| `nvim/` | `~/.config/nvim` | Конфигурация Neovim 0.13, `lua/config/agy.lua`, `lua/config/diffview_render.lua`, `lua/config/markdown_preview.lua`, `scripts/open-in-nvim.sh`, `stylua.toml` |
+| `lazygit/config.yml` | `~/.config/lazygit/config.yml` | Конфигурация LazyGit: палитра Catppuccin Frappé, `git-delta`, авторазворачивание панелей |
 | `kitty/` | `~/.config/kitty` | `kitty.conf`, `open-actions.conf`, темы Catppuccin, `current-theme.conf`, `switch-theme.sh` |
 | `tmux/tmux.agy.conf` | `~/.tmux.agy.conf` | Пользовательские настройки tmux (подключаются из `~/.tmux.conf.local`) |
 | `agy/catppuccin-frappe.json` | `~/.gemini/antigravity-cli/themes/catppuccin-frappe.json` | Нативная JSON-тема Catppuccin Frappé для `agy` |
@@ -36,6 +37,10 @@ ln -sf ~/Git/ren-sg/dotfiles/agy/catppuccin-frappe.json \
 mkdir -p ~/.local/share/mc ~/.config/mc
 ln -s ~/Git/ren-sg/dotfiles/mc/skins ~/.local/share/mc/skins
 cp ~/Git/ren-sg/dotfiles/mc/ini ~/.config/mc/ini
+
+# LazyGit (требует git-delta для подсветки diff)
+mkdir -p ~/.config/lazygit
+ln -sf ~/Git/ren-sg/dotfiles/lazygit/config.yml ~/.config/lazygit/config.yml
 
 # В ~/.tmux.conf.local добавить одну строку:
 # source-file -q ~/.tmux.agy.conf
@@ -124,15 +129,19 @@ flowchart TD
 
 - **`nvim/lua/config/options.lua`**:
   - добавлены `g.agy_enabled = true`, `g.EasyMotion_do_mapping = 0` (чтобы EasyMotion не перезаписывал `<leader><leader>`), `opt.autoread = true`, `opt.updatetime = 300`;
+  - добавлен `g.numbers_exclude` (отключение нумерации `numbers.vim` в `DiffviewFiles`, `DiffviewFileHistory`, `lazygit`, `NvimTree`, `aerial`, `qf`, `help`, `lazy`, `TelescopePrompt`);
   - удалены `opt.lazyredraw = true` (конфликтует с современными floating UI), устаревший `g.NVIM_TUI_ENABLE_TRUE_COLOR = 1` и дубль `vim.opt.termguicolors = true`.
 - **`nvim/lua/config/autocmds.lua`**:
   - добавлена автокоманда `checktime` на `FocusGained`, `BufEnter`, `CursorHold`, `CursorHoldI` — открытые буферы обновляются сами после правок от `agy`;
-  - добавлены локальные настройки буфера для `markdown` (`wrap`, `linebreak`, `breakindent`, без `colorcolumn` и `listchars`, визуальная навигация `gj`/`gk`).
+  - добавлены локальные настройки буфера для `markdown` (`wrap`, `linebreak`, `breakindent`, без `colorcolumn` и `listchars`, визуальная навигация `gj`/`gk`);
+  - добавлен `FileType`-autocmd для отключения `number`/`relativenumber` в `lazygit`, `DiffviewFiles`, `DiffviewFileHistory` (нужен, т.к. `lazygit.nvim` выставляет `filetype` после `WinEnter`).
 - **`nvim/lua/config/lazy.lua`**:
   - в `on_attach` плагина `nvim-tree.lua` добавлен маппинг `A` для передачи файла или директории под курсором в `agy`, подключена фильтрация по проектному `.ignore` (`lua/config/project_ignore.lua`);
-  - добавлены `render-markdown.nvim` (с кастомной палитрой в `catppuccin` `highlight_overrides.all`), `which-key.nvim` (`delay = 300`, группы `Agy`, `Find`, `Git`, `Tree`, `Window`), а также интеграции `catppuccin`: `render_markdown = true` и `which_key = true`;
-  - обновлён Git-стек: `gitsigns.nvim` (полоски изменений, ханки, blame), `diffview.nvim` (`listing_style = "tree"`, `enhanced_diff_hl = true`, `merge_tool.layout = "diff3_mixed"`) и `lazygit.nvim` (`~/.local/bin/lazygit` + `~/.config/lazygit/config.yml`); удалены `vim-fugitive` и `neogit`;
+  - добавлены `render-markdown.nvim` (с кастомной палитрой в `catppuccin` `highlight_overrides.all`), `which-key.nvim` (`delay = 300`, группы `Agy`, `Find`, `Git`, `Tree`, `Window`), а также интеграции `catppuccin`: `render_markdown = true`, `which_key = true` и приглушённые diff-подсветки (`DiffAdd`, `DiffDelete`, `DiffChange`, `DiffText`, `DiffviewDiff*`) в `highlight_overrides.all`;
+  - обновлён Git-стек: `gitsigns.nvim` (полоски изменений, ханки, blame), `dlyongemallo/diffview-plus.nvim` (`layout = "diff1_inline"`, `style = "unified"`, `deletion_highlight = "full_width"`, `deletion_treesitter = true`, `cycle_layouts = { "diff1_inline", "diff2_vertical", "diff2_horizontal" }`, `merge_tool.layout = "diff3_mixed"`, `file_panel.win_config.width = 34`, `folder_trailing_slash = false`, компактный рендер `config.diffview_render`) и `lazygit.nvim` (`scaling_factor = 1.0`, `border = "none"`, `~/.local/bin/lazygit` + `lazygit/config.yml` с Catppuccin Frappé и `git-delta`); удалены `vim-fugitive` и `neogit`;
   - расширен `telescope.nvim`: подключены `nvim-web-devicons`, `telescope-fzf-native.nvim` (C-сортировщик `libfzf.so`) и `telescope-file-browser.nvim` (`grouped = true`, показ скрытых файлов/папок), настроены `vimgrep_arguments` под `rg`.
+- **`nvim/lua/config/diffview_render.lua`**:
+  - компактный рендер боковой панели `diffview-plus.nvim` (шаг отступа дерева `1` пробел на уровень вместо `2`, компактная иконка папки, полная совместимость с `place_selection_signs`).
 - **`nvim/lua/config/project_ignore.lua`**:
   - парсер проектного `.ignore` (синтаксис `.gitignore`, поддержка `!`, `/`, `**`, кэширование по `mtime`/`size`) для `nvim-tree.lua`; при наличии `.ignore` перекрывает `.gitignore` и автообновляет дерево при сохранении `.ignore`.
 - **`nvim/lua/config/markdown_preview.lua`**:
@@ -179,7 +188,7 @@ font_family      family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoN
 bold_font        family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-Medium
 italic_font      family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-Italic
 bold_italic_font family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-MediumItalic
-font_size        12.5
+font_size        11.5
 text_composition_strategy legacy
 ```
 

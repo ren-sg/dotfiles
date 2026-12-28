@@ -91,6 +91,28 @@ vim.opt.undodir = {
 
 -- Plugin globals/configs (Vimscript plugins)
 
+-- numbers.vim (не включать нумерацию строк в боковых панелях и служебных окнах)
+g.numbers_exclude = {
+  "DiffviewFiles",
+  "DiffviewFileHistory",
+  "lazygit",
+  "NvimTree",
+  "aerial",
+  "qf",
+  "help",
+  "lazy",
+  "TelescopePrompt",
+  "unite",
+  "tagbar",
+  "startify",
+  "gundo",
+  "vimshell",
+  "w3m",
+  "nerdtree",
+  "Mundo",
+  "MundoDiff",
+}
+
 -- EasyMotion
 g.EasyMotion_do_mapping = 0
 g.EasyMotion_use_smartsign_us = 1

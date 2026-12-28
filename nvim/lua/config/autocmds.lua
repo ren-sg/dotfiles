@@ -89,3 +89,13 @@ auc({ "BufWinEnter", "FileType" }, {
     end
   end,
 })
+
+-- Отключать нумерацию строк в служебных панелях (lazygit выставляет filetype после WinEnter)
+auc("FileType", {
+  group = group,
+  pattern = { "lazygit", "DiffviewFiles", "DiffviewFileHistory" },
+  callback = function()
+    vim.opt_local.number = false
+    vim.opt_local.relativenumber = false
+  end,
+})

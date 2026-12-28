@@ -1,0 +1,77 @@
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  sidePanelWidth: 0.35
+  expandFocusedSidePanel: true
+  expandedSidePanelWeight: 4
+  showRootItemInFileTree: false
+  showCommandLog: false
+  showRandomTip: false
+  wrapLinesInDiffView: true
+  useHunkModeInDiffView: true
+  theme:
+    activeBorderColor:
+      - "#8caaee"
+      - bold
+    inactiveBorderColor:
+      - "#737994"
+    searchingActiveBorderColor:
+      - "#e5c890"
+      - bold
+    optionsTextColor:
+      - "#8caaee"
+    selectedLineBgColor:
+      - "#414559"
+    inactiveViewSelectedLineBgColor:
+      - "#303446"
+    cherryPickedCommitFgColor:
+      - "#8caaee"
+    cherryPickedCommitBgColor:
+      - "#51576d"
+    markedBaseCommitFgColor:
+      - "#8caaee"
+    markedBaseCommitBgColor:
+      - "#e5c890"
+    unstagedChangesColor:
+      - "#e78284"
+    defaultFgColor:
+      - "#c6d0f5"
+git:
+  diffContextSize: 3
+  diffRenderers:
+    - name: delta
+      command: >-
+        delta --dark --paging=never
+        --syntax-theme="Catppuccin Frappe"
+        --line-numbers
+        --file-style=omit
+        --hunk-header-style="line-number syntax"
+        --hunk-header-decoration-style="#737994 ul"
+        --hunk-header-line-number-style="bold #a5adce"
+        --line-numbers-left-style="#737994"
+        --line-numbers-right-style="#737994"
+        --line-numbers-zero-style="#737994"
+        --line-numbers-minus-style="bold #e78284"
+        --line-numbers-plus-style="bold #a6d189"
+        --minus-style='syntax "#413643"'
+        --minus-emph-style='bold syntax "#704f5c"'
+        --plus-style='syntax "#354144"'
+        --plus-emph-style='bold syntax "#495a53"'
+    - name: delta (side-by-side)
+      command: >-
+        delta --dark --paging=never --side-by-side
+        --syntax-theme="Catppuccin Frappe"
+        --line-numbers
+        --file-style=omit
+        --hunk-header-style="line-number syntax"
+        --hunk-header-decoration-style="#737994 ul"
+        --hunk-header-line-number-style="bold #a5adce"
+        --line-numbers-left-style="#737994"
+        --line-numbers-right-style="#737994"
+        --line-numbers-zero-style="#737994"
+        --line-numbers-minus-style="bold #e78284"
+        --line-numbers-plus-style="bold #a6d189"
+        --minus-style='syntax "#413643"'
+        --minus-emph-style='bold syntax "#704f5c"'
+        --plus-style='syntax "#354144"'
+        --plus-emph-style='bold syntax "#495a53"'

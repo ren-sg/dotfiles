@@ -114,12 +114,16 @@
 | Хоткей | Режим | Действие |
 | :--- | :--- | :--- |
 | `<leader>gg` | Normal | Открыть `LazyGit` во floating-окне |
-| `<leader>gd` | Normal | Открыть `DiffviewOpen` (текущие изменения, дерево файлов слева + diff справа) |
+| `<leader>gd` | Normal | Открыть `DiffviewOpen` (дерево файлов слева + unified inline diff в одном окне справа) |
 | `<leader>gD` | Normal | Выбрать ветку в Telescope и открыть diff против `HEAD` (`<CR>`: весь репозиторий, `<C-f>`: текущий файл, `<C-d>`: текущий каталог) |
 | `<leader>gh` | Normal | История текущего файла (`DiffviewFileHistory %`) |
 | `<leader>gH` | Normal | История репозитория (`DiffviewFileHistory`) |
 | `q` (внутри Diffview) / `<leader>gq` | Normal | Закрыть `Diffview` |
-| `<leader>b` / `g<C-x>` (внутри Diffview) | Normal | Скрыть/показать панель файлов / переключить раскладку (`diff2_vertical` ↔ `diff2_horizontal`) |
+| `<leader>b` / `g<C-x>` (внутри Diffview) | Normal | Скрыть/показать панель файлов / переключить раскладку (`diff1_inline` ↔ `diff2_vertical` ↔ `diff2_horizontal`) |
+| `i` (внутри панели файлов Diffview) | Normal | Переключить вид списка файлов (`tree` ↔ плоский `list`) |
+| `` ` `` (внутри LazyGit → Файлы) | Normal | Переключить дерево файлов (`tree` ↔ плоский `list`) |
+| `|` (внутри LazyGit) | Normal | Переключить diff-рендерер (`delta` unified ↔ `delta` side-by-side ↔ встроенный) |
+| `+` / `_` (внутри LazyGit) | Normal | Развернуть / свернуть активную панель (`normal` ↔ `half` ↔ `full`) |
 | `]h` / `[h` | Normal | Следующий / предыдущий git hunk (в режиме diff работает как `]c` / `[c`) |
 | `<leader>gp` | Normal | Превью текущего git hunk (`gitsigns`) |
 | `<leader>gS` | Normal / Visual | Stage текущего hunk или выделенных строк |

@@ -48,7 +48,7 @@ require("lazy").setup({
         },
 
         highlight_overrides = {
-          all = function()
+          all = function(colors)
             local mocha = require("catppuccin.palettes").get_palette("mocha")
             local u = require("catppuccin.utils.colors")
 
@@ -108,6 +108,15 @@ require("lazy").setup({
               RenderMarkdownQuote = { fg = mocha.overlay2 },
               RenderMarkdownTableHead = { fg = mocha.blue, style = { "bold" } },
               RenderMarkdownTableRow = { fg = mocha.subtext1 },
+
+              -- Приглушённые diff-подсветки (diffview diff1_inline, gitsigns, vimdiff)
+              DiffAdd = { bg = u.darken(colors.green, 0.08, colors.base) },
+              DiffDelete = { bg = u.darken(colors.red, 0.10, colors.base) },
+              DiffChange = { bg = u.darken(colors.blue, 0.06, colors.base) },
+              DiffText = { bg = u.darken(colors.blue, 0.18, colors.base) },
+              DiffviewDiffAdd = { bg = u.darken(colors.green, 0.08, colors.base) },
+              DiffviewDiffUnifiedAddInline = { bg = u.darken(colors.green, 0.20, colors.base) },
+              DiffviewDiffUnifiedDeleteInline = { bg = u.darken(colors.red, 0.22, colors.base) },
             }
           end,
         },
@@ -392,7 +401,7 @@ require("lazy").setup({
   },
 
   {
-    "sindrets/diffview.nvim",
+    "dlyongemallo/diffview-plus.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     cmd = {
       "DiffviewOpen",
@@ -406,13 +415,21 @@ require("lazy").setup({
       enhanced_diff_hl = true,
       view = {
         default = {
-          layout = "diff2_vertical",
+          layout = "diff1_inline",
         },
         merge_tool = {
           layout = "diff3_mixed",
         },
         file_history = {
-          layout = "diff2_vertical",
+          layout = "diff1_inline",
+        },
+        cycle_layouts = {
+          default = { "diff1_inline", "diff2_vertical", "diff2_horizontal" },
+        },
+        inline = {
+          style = "unified",
+          deletion_highlight = "full_width",
+          deletion_treesitter = true,
         },
       },
       file_panel = {
@@ -420,10 +437,11 @@ require("lazy").setup({
         tree_options = {
           flatten_dirs = true,
           folder_statuses = "only_folded",
+          folder_trailing_slash = false,
         },
         win_config = {
           position = "left",
-          width = 28,
+          width = 34,
         },
       },
       keymaps = {
@@ -438,6 +456,10 @@ require("lazy").setup({
         },
       },
     },
+    config = function(_, opts)
+      require("diffview").setup(opts)
+      package.loaded["diffview.scene.views.diff.render"] = require("config.diffview_render")
+    end,
   },
 
   {
@@ -451,8 +473,15 @@ require("lazy").setup({
       "LazyGitFilterCurrentFile",
     },
     init = function()
-      vim.g.lazygit_floating_window_scaling_factor = 0.92
-      vim.g.lazygit_floating_window_border_chars = { "╭", "─", "╮", "│", "╯", "─", "╰", "│" }
+      vim.g.lazygit_floating_window_scaling_factor = 1.0
+      vim.g.lazygit_floating_window_border_chars = "none"
+
+      local dotfiles_root = vim.fn.fnamemodify(vim.fn.resolve(vim.fn.stdpath("config")), ":h")
+      local custom_cfg = dotfiles_root .. "/lazygit/config.yml"
+      if (vim.uv or vim.loop).fs_stat(custom_cfg) then
+        vim.g.lazygit_use_custom_config_file_path = 1
+        vim.g.lazygit_config_file_path = custom_cfg
+      end
     end,
   },
 
