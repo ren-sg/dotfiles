@@ -53,7 +53,7 @@
 | :--- | :--- | :--- |
 | `<leader>m` | Normal | Включить / выключить рендеринг Markdown (`render-markdown.nvim`) |
 | `<leader>p` | Normal | Открыть Mermaid-диаграмму (рендер PNG `-s 3`, кеш `~/.cache/nvim/mermaid/`) или картинку под курсором в `loupe` (фоллбэк `xdg-open`) |
-| `gx` | Normal (markdown) | Открыть ссылку под курсором (`https://` → браузер, `file://` или локальный файл с `#L20-L21` → в Neovim на нужной строке) |
+| `gx` / `Ctrl+Click` | Normal (markdown) | Открыть Markdown-ссылку или локальный путь под курсором (`https://` → браузер, `file://` или относительный/локальный файл с `#L20-L21` или `:20` → в Neovim на нужной строке) |
 
 ### Поиск (Telescope)
 

@@ -55,6 +55,13 @@ auc("FileType", {
       require("config.markdown_preview").open_link_under_cursor()
     end, { buffer = args.buf, noremap = true, silent = true, desc = "Open Markdown link under cursor" })
 
+    vim.keymap.set(
+      "n",
+      "<C-LeftMouse>",
+      "<LeftMouse><cmd>lua require('config.markdown_preview').open_link_under_cursor()<cr>",
+      { buffer = args.buf, noremap = true, silent = true, desc = "Open Markdown link under mouse" }
+    )
+
     require("config.markdown_decor").attach(args.buf)
   end,
 })

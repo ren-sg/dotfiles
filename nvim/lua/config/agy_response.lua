@@ -366,6 +366,9 @@ local function render_current(win)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].modifiable = false
   vim.bo[buf].modified = false
+  if not vim.treesitter.highlighter.active[buf] then
+    pcall(vim.treesitter.start, buf, "markdown")
+  end
   pcall(require("config.markdown_decor").apply, buf)
 
   if win and vim.api.nvim_win_is_valid(win) then

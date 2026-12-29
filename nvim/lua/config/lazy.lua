@@ -45,6 +45,7 @@ require("lazy").setup({
           cmp = true,
           render_markdown = true,
           which_key = true,
+          treesitter = true,
         },
 
         highlight_overrides = {
@@ -330,7 +331,14 @@ require("lazy").setup({
             },
           },
           lualine_x = { "encoding", "fileformat", "filetype" },
-          lualine_y = { "progress" },
+          lualine_y = {
+            {
+              "progress",
+              fmt = function(str)
+                return string.format("%s · %dL", str, vim.api.nvim_buf_line_count(0))
+              end,
+            },
+          },
           lualine_z = { "location" },
         },
         winbar = {
@@ -543,6 +551,29 @@ require("lazy").setup({
     cmd = "ZenMode",
     config = function()
       require("zen-mode").setup()
+    end,
+  },
+
+  -- Tree-sitter (парсеры и queries для подсветки блоков кода в Markdown и плагинов)
+  {
+    "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
+    build = ":TSUpdate",
+    config = function()
+      require("nvim-treesitter").setup()
+
+      -- Алиасы языков для fenced-блоков кода в Markdown
+      vim.treesitter.language.register("bash", { "sh", "shell", "zsh" })
+      vim.treesitter.language.register("javascript", { "js" })
+      vim.treesitter.language.register("typescript", { "ts" })
+      vim.treesitter.language.register("yaml", { "yml" })
+      vim.treesitter.language.register("python", { "py" })
+      vim.treesitter.language.register("sql", { "mysql", "mariadb", "sphinxql" })
+      vim.treesitter.language.register("ini", { "conf", "dosini" })
+      vim.treesitter.language.register("markdown", { "md" })
+      vim.treesitter.language.register("dockerfile", { "docker" })
+      vim.treesitter.language.register("json", { "jsonc" })
     end,
   },
 

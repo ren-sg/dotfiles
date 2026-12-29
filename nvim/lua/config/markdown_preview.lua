@@ -40,7 +40,7 @@ local function resolve_image(buf, raw)
     return { kind = "file", target = vim.fs.normalize(decoded) }
   end
 
-  local buf_name = vim.api.nvim_buf_get_name(buf)
+  local buf_name = vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) or ""
   if buf_name ~= "" then
     local rel = vim.fs.normalize(vim.fs.dirname(buf_name) .. "/" .. decoded)
     if vim.fn.filereadable(rel) == 1 then
@@ -182,9 +182,23 @@ function M.find_target(buf, cursor_line, cursor_col)
   return resolve_image(buf, chosen.raw)
 end
 
+local active_renders = {}
+
+local function set_status(msg)
+  if vim.fn.mode() == "c" then
+    return
+  end
+  if msg and msg ~= "" then
+    vim.api.nvim_echo({ { msg, "Comment" } }, false, {})
+  else
+    vim.api.nvim_echo({ { "", "Normal" } }, false, {})
+  end
+  pcall(vim.cmd, "redraw")
+end
+
 local function open_external(path)
   local viewer = vim.fn.executable("loupe") == 1 and "loupe" or "xdg-open"
-  vim.system({ viewer, path }, { detach = true })
+  vim.system({ viewer, path }, { detach = true, stdin = false, stdout = false, stderr = false })
 end
 
 function M.open_under_cursor()
@@ -217,6 +231,11 @@ function M.open_under_cursor()
       return
     end
 
+    if active_renders[hash] then
+      set_status("Rendering Mermaid diagram...")
+      return
+    end
+
     local fd, err = io.open(mmd_path, "w")
     if not fd then
       vim.notify("Failed to write Mermaid temp file: " .. tostring(err), vim.log.levels.ERROR)
@@ -225,16 +244,24 @@ function M.open_under_cursor()
     fd:write(target.content)
     fd:close()
 
-    vim.notify("Rendering Mermaid diagram...", vim.log.levels.INFO)
+    active_renders[hash] = true
+    set_status("Rendering Mermaid diagram...")
     vim.system(
       { "mmdc", "-i", mmd_path, "-o", png_path, "-t", theme, "-b", bg, "-s", "3" },
       { text = true },
       function(res)
         vim.schedule(function()
+          active_renders[hash] = nil
           if res.code == 0 and vim.fn.filereadable(png_path) == 1 then
+            set_status("")
             open_external(png_path)
           else
-            vim.notify("Mermaid render failed: " .. (res.stderr or ""), vim.log.levels.ERROR)
+            set_status("")
+            local err_line = vim.trim((res.stderr or ""):gsub("\r\n", "\n"):match("[^\n]+") or "")
+            if vim.fn.strchars(err_line) > 80 then
+              err_line = vim.fn.strcharpart(err_line, 0, 79) .. "…"
+            end
+            vim.notify("Mermaid render failed" .. (err_line ~= "" and (": " .. err_line) or ""), vim.log.levels.ERROR)
           end
         end)
       end
@@ -387,11 +414,14 @@ local function parse_local_link(buf, raw)
   end
 
   local decoded = url_decode(path)
+  if decoded:sub(1, 2) == "~/" then
+    decoded = vim.fn.expand("~") .. decoded:sub(2)
+  end
   local resolved
   if is_file_uri or vim.fn.isabsolutepath(decoded) == 1 then
     resolved = vim.fs.normalize(decoded)
   else
-    local buf_name = vim.api.nvim_buf_get_name(buf)
+    local buf_name = vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) or ""
     local buf_dir = buf_name ~= "" and vim.fs.dirname(buf_name) or ""
     if buf_dir ~= "" then
       local rel = vim.fs.normalize(buf_dir .. "/" .. decoded)
@@ -414,6 +444,36 @@ local function parse_local_link(buf, raw)
   return { kind = "file", target = resolved, line = line_num }
 end
 
+local function find_bare_path_under_cursor(buf, line, col1)
+  if col1 < 1 or col1 > #line then
+    return nil
+  end
+  local char_pat = "[%w%._/%-~:@#+-]"
+  if not line:sub(col1, col1):match(char_pat) then
+    return nil
+  end
+
+  local s = col1
+  while s > 1 and line:sub(s - 1, s - 1):match(char_pat) do
+    s = s - 1
+  end
+  local e = col1
+  while e < #line and line:sub(e + 1, e + 1):match(char_pat) do
+    e = e + 1
+  end
+
+  local candidate = line:sub(s, e):gsub("[.,;:)%]]+$", "")
+  if candidate == "" or (not candidate:find("/", 1, true) and not candidate:find(".", 1, true)) then
+    return nil
+  end
+
+  local parsed = parse_local_link(buf, candidate)
+  if parsed and vim.fn.filereadable(parsed.target) == 1 then
+    return parsed
+  end
+  return nil
+end
+
 ---@param buf number
 ---@param cursor_line number 1-indexed
 ---@param cursor_col number 0-indexed
@@ -425,17 +485,25 @@ function M.find_link(buf, cursor_line, cursor_col)
   end
 
   local matches = collect_link_matches(buf, line)
-  if #matches == 0 then
-    return nil
-  end
-
   local col1 = cursor_col + 1
-  local chosen = matches[1]
+  local chosen = nil
   for _, m in ipairs(matches) do
     if col1 >= m.s and col1 <= m.e then
       chosen = m
       break
     end
+  end
+
+  if not chosen then
+    local bare = find_bare_path_under_cursor(buf, line, col1)
+    if bare then
+      return bare
+    end
+    chosen = matches[1]
+  end
+
+  if not chosen then
+    return nil
   end
 
   local raw = chosen.raw

@@ -537,6 +537,42 @@ function M.pick_response(opts)
   return require("config.agy_response").pick_response(opts)
 end
 
+local function resolve_open_path(path, buf)
+  if not path or path == "" then
+    return path
+  end
+  if path:sub(1, 2) == "~/" then
+    path = vim.fn.expand("~") .. path:sub(2)
+  end
+  if vim.fn.isabsolutepath(path) == 1 then
+    return normalize_path(path)
+  end
+
+  -- 1. Относительно каталога текущего открытого файлового буфера
+  if buf and vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "" then
+    local cur_name = vim.api.nvim_buf_get_name(buf)
+    if cur_name ~= "" then
+      local buf_dir = vim.fs.dirname(cur_name)
+      if buf_dir and buf_dir ~= "" then
+        local rel = vim.fs.normalize(buf_dir .. "/" .. path)
+        local stat = vim.uv.fs_stat(rel)
+        if stat and stat.type == "file" then
+          return normalize_path(rel)
+        end
+      end
+    end
+  end
+
+  -- 2. Относительно текущего cwd Neovim
+  local cwd_rel = vim.fs.normalize(vim.fn.getcwd() .. "/" .. path)
+  local cwd_stat = vim.uv.fs_stat(cwd_rel)
+  if cwd_stat and cwd_stat.type == "file" then
+    return normalize_path(cwd_rel)
+  end
+
+  return path
+end
+
 --- Открывает файл и переходит на указанную строку (вызывается из scripts/open-in-nvim.sh)
 ---@param path string
 ---@param line1? integer
@@ -554,7 +590,8 @@ function M.open_file(path, line1, line2)
     vim.cmd("vsplit")
   end
 
-  vim.cmd.edit(vim.fn.fnameescape(path))
+  local resolved = resolve_open_path(path, vim.api.nvim_get_current_buf())
+  vim.cmd.edit(vim.fn.fnameescape(resolved))
 
   local lnum = tonumber(line1) or 0
   if lnum > 0 then
@@ -566,7 +603,7 @@ function M.open_file(path, line1, line2)
 
   local l2 = tonumber(line2) or 0
   if l2 > lnum and lnum > 0 then
-    notify(string.format("Открыт %s:%d-%d", vim.fn.fnamemodify(path, ":t"), lnum, l2))
+    notify(string.format("Открыт %s:%d-%d", vim.fn.fnamemodify(resolved, ":t"), lnum, l2))
   end
 
   return true
