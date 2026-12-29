@@ -222,6 +222,16 @@ local function ensure_enabled()
   return true
 end
 
+local function truncate_for_cmdline(prefix, text)
+  local first = (text or ""):gsub("\r\n", "\n"):gsub("\n.*", " ..."):gsub("%s+$", "")
+  local prefix_width = vim.fn.strdisplaywidth("[agy] " .. prefix)
+  local avail = math.max(16, math.min(60, (vim.o.columns or 80) - prefix_width - 12))
+  if vim.fn.strchars(first) > avail then
+    return vim.fn.strcharpart(first, 0, avail - 1) .. "…"
+  end
+  return first
+end
+
 local function dispatch(build_text, opts)
   opts = opts or {}
   if not ensure_enabled() then
@@ -242,16 +252,14 @@ local function dispatch(build_text, opts)
 
     if not pane then
       copy_to_clipboard(text)
-      notify(
-        "Панель agy не найдена — скопировано в буфер: " .. text:gsub("%s+$", ""),
-        vim.log.levels.WARN
-      )
+      local prefix = "Панель agy не найдена — скопировано в буфер: "
+      notify(prefix .. truncate_for_cmdline(prefix, text), vim.log.levels.WARN)
       return
     end
 
     if paste_to_pane(pane, text, should_focus) then
-      local preview = text:gsub("\n.*", " ..."):gsub("%s+$", "")
-      notify("Отправлено в agy (" .. pane.id .. "): " .. preview)
+      local prefix = "Отправлено в agy (" .. pane.id .. "): "
+      notify(prefix .. truncate_for_cmdline(prefix, text))
     end
   end)
 end
@@ -276,6 +284,31 @@ local function get_selection_lines()
   end
   local cur = vim.fn.line(".")
   return cur, cur
+end
+
+local function get_selection_text()
+  local mode = vim.fn.mode()
+  if mode == "v" or mode == "V" or mode == "\22" then
+    local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = mode })
+    local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
+    vim.api.nvim_feedkeys(esc, "nx", false)
+    local text = table.concat(lines, "\n")
+    if vim.trim(text) == "" then
+      notify("Выделение пусто", vim.log.levels.WARN)
+      return nil
+    end
+    if #lines > 1 then
+      return text:sub(-1) == "\n" and text or (text .. "\n")
+    end
+    return text:match("%s$") and text or (text .. " ")
+  end
+
+  local text = vim.trim(vim.api.nvim_get_current_line())
+  if text == "" then
+    notify("Текущая строка пуста", vim.log.levels.WARN)
+    return nil
+  end
+  return text .. " "
 end
 
 function M.is_enabled()
@@ -327,6 +360,17 @@ function M.send_file(opts)
 end
 
 function M.send_selection(opts)
+  if vim.b.agy_response == true then
+    local text = get_selection_text()
+    if not text then
+      return
+    end
+    dispatch(function()
+      return text
+    end, opts)
+    return
+  end
+
   local path = get_current_file()
   if not path then
     return

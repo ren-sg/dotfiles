@@ -93,8 +93,10 @@ require("lazy").setup({
               ["@markup.strong"] = { fg = mocha.yellow, style = { "bold" } },
               ["@markup.italic"] = { fg = mocha.flamingo, style = { "italic" } },
 
-              -- Код: тёмные блоки (mocha.mantle) и приглушённые плашки inline-кода (без зелёного)
-              ["@markup.raw.markdown_inline"] = { fg = mocha.lavender, bg = inline_code_bg },
+              -- Код: тёмные блоки (mocha.mantle); @markup.raw.markdown_inline — оранжевый без фона
+              -- для вложенных ```markdown блоков и raw-режима, а RenderMarkdownCodeInline (priority 140)
+              -- рисует приглушённую плашку только в обычном тексте
+              ["@markup.raw.markdown_inline"] = { fg = mocha.peach },
               ["@markup.raw.block.markdown"] = { fg = mocha.text },
               RenderMarkdownCode = { bg = mocha.mantle },
               RenderMarkdownCodeBorder = { bg = mocha.mantle, fg = mocha.surface0 },
@@ -105,6 +107,7 @@ require("lazy").setup({
               ["@markup.link.label.markdown_inline"] = { fg = mocha.blue, style = { "underline" } },
               ["@markup.link.url.markdown_inline"] = { fg = mocha.sapphire, style = { "italic", "underline" } },
               RenderMarkdownBullet = { fg = mocha.blue },
+              ["@markup.list.markdown"] = { fg = mocha.blue },
               RenderMarkdownDash = { fg = mocha.surface1 },
               RenderMarkdownQuote = { fg = mocha.overlay2 },
               RenderMarkdownTableHead = { fg = mocha.blue, style = { "bold" } },
@@ -303,6 +306,19 @@ require("lazy").setup({
           theme = "auto",
           section_separators = "",
           component_separators = "",
+          disabled_filetypes = {
+            winbar = {
+              "NvimTree",
+              "aerial",
+              "DiffviewFiles",
+              "DiffviewFileHistory",
+              "lazygit",
+              "qf",
+              "help",
+              "lazy",
+              "TelescopePrompt",
+            },
+          },
         },
         sections = {
           lualine_a = { "mode" },
@@ -310,12 +326,34 @@ require("lazy").setup({
           lualine_c = {
             {
               "filename",
-              path = 1, -- 1|3 cwd|absolute path
+              path = 0, -- только имя файла (полный путь от cwd вынесен в winbar)
             },
           },
           lualine_x = { "encoding", "fileformat", "filetype" },
           lualine_y = { "progress" },
           lualine_z = { "location" },
+        },
+        winbar = {
+          lualine_c = {
+            { "filetype", icon_only = true, padding = { left = 1, right = 0 } },
+            {
+              "filename",
+              path = 1,
+              shorting_target = 0,
+              symbols = { modified = " ●", readonly = " 󰌾", unnamed = "[No Name]" },
+            },
+          },
+        },
+        inactive_winbar = {
+          lualine_c = {
+            { "filetype", icon_only = true, colored = false, padding = { left = 1, right = 0 } },
+            {
+              "filename",
+              path = 1,
+              shorting_target = 0,
+              symbols = { modified = " ●", readonly = " 󰌾", unnamed = "[No Name]" },
+            },
+          },
         },
       })
     end,
@@ -516,6 +554,7 @@ require("lazy").setup({
     cmd = { "RenderMarkdown" },
     opts = {
       render_modes = { "n", "c", "t" },
+      nested = false,
       anti_conceal = {
         enabled = true,
         ignore = {
