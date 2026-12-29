@@ -10,7 +10,7 @@
 
 | Каталог / файл в репозитории | Целевой путь в системе | Назначение |
 | :--- | :--- | :--- |
-| `nvim/` | `~/.config/nvim` | Конфигурация Neovim 0.13, `lua/config/agy.lua`, `lua/config/diffview_render.lua`, `lua/config/markdown_preview.lua`, `scripts/open-in-nvim.sh`, `stylua.toml` |
+| `nvim/` | `~/.config/nvim` | Конфигурация Neovim 0.13, `lua/config/agy.lua`, `lua/config/agy_response.lua`, `lua/config/diffview_render.lua`, `lua/config/markdown_decor.lua`, `lua/config/markdown_preview.lua`, `scripts/open-in-nvim.sh`, `stylua.toml` |
 | `lazygit/config.yml` | `~/.config/lazygit/config.yml` | Конфигурация LazyGit: палитра Catppuccin Frappé, `git-delta`, авторазворачивание панелей |
 | `kitty/` | `~/.config/kitty` | `kitty.conf`, `open-actions.conf`, темы Catppuccin, `current-theme.conf`, `switch-theme.sh` |
 | `tmux/tmux.agy.conf` | `~/.tmux.agy.conf` | Пользовательские настройки tmux (подключаются из `~/.tmux.conf.local`) |
@@ -111,6 +111,7 @@ flowchart TD
   - команды `:AgyEnable`, `:AgyDisable`, `:AgyToggle`, `:AgyStatus`;
   - хоткей `<leader>at`.
 - **Открытие файлов из `agy`**: `open_file(path, line1, line2)` и безопасная обёртка `open_file_b64(...)` (без проблем с кавычками и пробелами) выбирают обычное окно кода (пропуская `NvimTree`, `aerial`, `qf`, `help`, `DiffviewFiles`, `NeogitStatus` и floating windows), открывают файл, переходят на нужную строку и выполняют `normal! zvzz`.
+- **Просмотр ответов агента (`nvim/lua/config/agy_response.lua`)**: `<leader>an` (`:AgyResponse`) открывает последний ответ `agy` из самого свежего `transcript_full.jsonl` прямо в текущем окне кода в scratch-буфере `agy://response` (с `render-markdown`, `gx`, `<leader>p` и фоном `MarkdownNormal`); `<leader>aN` (`:AgyResponses`) открывает Telescope-пикер по истории ответов последних диалогов (`<CR>`: открыть, `<C-y>`: скопировать). Внутри `agy://response` работают локальные клавиши `q` (назад к предыдущему буферу), `r` (обновить), `[r` / `]r` (предыдущий/следующий ответ) и `yc` (скопировать fenced-блок кода под курсором с сохранением отступов в буфер `+`).
 
 ### Скрипт `nvim/scripts/open-in-nvim.sh`
 
@@ -137,7 +138,7 @@ flowchart TD
   - добавлен `FileType`-autocmd для отключения `number`/`relativenumber` в `lazygit`, `DiffviewFiles`, `DiffviewFileHistory` (нужен, т.к. `lazygit.nvim` выставляет `filetype` после `WinEnter`).
 - **`nvim/lua/config/lazy.lua`**:
   - в `on_attach` плагина `nvim-tree.lua` добавлен маппинг `A` для передачи файла или директории под курсором в `agy`, подключена фильтрация по проектному `.ignore` (`lua/config/project_ignore.lua`);
-  - добавлены `render-markdown.nvim` (с кастомной палитрой в `catppuccin` `highlight_overrides.all`), `which-key.nvim` (`delay = 300`, группы `Agy`, `Find`, `Git`, `Tree`, `Window`), а также интеграции `catppuccin`: `render_markdown = true`, `which_key = true` и приглушённые diff-подсветки (`DiffAdd`, `DiffDelete`, `DiffChange`, `DiffText`, `DiffviewDiff*`) в `highlight_overrides.all`;
+  - добавлены `render-markdown.nvim` (с кастомной палитрой в `catppuccin` `highlight_overrides.all` и `pipe_table.grid = true` для горизонтальных разделителей между строками таблиц), `which-key.nvim` (`delay = 300`, группы `Agy`, `Find`, `Git`, `Tree`, `Window`), а также интеграции `catppuccin`: `render_markdown = true`, `which_key = true` и приглушённые diff-подсветки (`DiffAdd`, `DiffDelete`, `DiffChange`, `DiffText`, `DiffviewDiff*`) в `highlight_overrides.all`;
   - обновлён Git-стек: `gitsigns.nvim` (полоски изменений, ханки, blame), `dlyongemallo/diffview-plus.nvim` (`layout = "diff1_inline"`, `style = "unified"`, `deletion_highlight = "full_width"`, `deletion_treesitter = true`, `cycle_layouts = { "diff1_inline", "diff2_vertical", "diff2_horizontal" }`, `merge_tool.layout = "diff3_mixed"`, `file_panel.win_config.width = 34`, `folder_trailing_slash = false`, компактный рендер `config.diffview_render`) и `lazygit.nvim` (`scaling_factor = 1.0`, `border = "none"`, `~/.local/bin/lazygit` + `lazygit/config.yml` с Catppuccin Frappé и `git-delta`); удалены `vim-fugitive` и `neogit`;
   - расширен `telescope.nvim`: подключены `nvim-web-devicons`, `telescope-fzf-native.nvim` (C-сортировщик `libfzf.so`) и `telescope-file-browser.nvim` (`grouped = true`, показ скрытых файлов/папок), настроены `vimgrep_arguments` под `rg`.
 - **`nvim/lua/config/diffview_render.lua`**:
@@ -146,6 +147,8 @@ flowchart TD
   - парсер проектного `.ignore` (синтаксис `.gitignore`, поддержка `!`, `/`, `**`, кэширование по `mtime`/`size`) для `nvim-tree.lua`; при наличии `.ignore` перекрывает `.gitignore` и автообновляет дерево при сохранении `.ignore`.
 - **`nvim/lua/config/markdown_preview.lua`**:
   - pure-Lua просмотр Mermaid-диаграмм и картинок под курсором без сторонних Neovim-плагинов: рендерит ```` ```mermaid ```` через `mmdc -t dark -b #303446 -s 3` (кеш в `~/.cache/nvim/mermaid/`) и открывает PNG или локальную картинку в `loupe` (фоллбэк `xdg-open`), а URL — через `vim.ui.open`.
+- **`nvim/lua/config/markdown_decor.lua`**:
+  - добавляет виртуальную пустую строку под заголовками (H1–H6) перед следующей строкой текста/списка (не отрывая нижнюю границу `render-markdown.nvim`), добавляет вертикальный отступ между элементами списка **только после многострочных/перенесённых пунктов** (короткие однострочные списки остаются плотными, пересчёт на `WinResized`) и подсвечивает цветовыми бейджами статусы `[NEW]`/`[ADD]` (зелёный), `[MODIFY]`/`[MODIFIED]`/`[UPDATE]` (жёлтый), `[DELETE]`/`[REMOVE]` (красный), `[MOVE]`/`[RENAME]` (голубой) с приоритетом поверх inline-кода (игнорируя блоки кода и Markdown-ссылки).
 - **`nvim/lua/config/keymaps.lua`**:
   - подключён `require("config.agy").setup()` и все маппинги `<leader>a...` (`<leader>ag` удалён и заменён на `<leader>fg`, чтобы `<leader>a*` принадлежал только `agy`);
   - форматирование перенесено с `<leader>f` на `<leader>F` (`Space + Shift + f`), освободив `<leader>f*` под поиск: `<leader>ff` (`find_files`), `<leader>fd` (поиск директорий через `fd` с действиями `<CR>`/`<C-f>`/`<C-g>`/`<C-o>`), `<leader>fe` (`file_browser` в папке текущего файла), `<leader>fg` (`live_grep`), `<leader>fw` (`grep_string` для слова/выделения), `<leader>fr` (`oldfiles`), `<leader>fb` (`buffers`) — с автоматическим `--no-ignore-vcs` при наличии `.ignore` в `cwd`;
@@ -181,14 +184,15 @@ source-file -q ~/.tmux.agy.conf
 
 ### Шрифт в `kitty/kitty.conf`
 
-Вместо слишком жирного `FiraCode Nerd Font` настроен **JetBrainsMono Nerd Font** с явными PostScript-начертаниями (`Medium` вместо тяжёлого `Bold`):
+Настроен **Hack Nerd Font** с явными PostScript-начертаниями (`Regular`, `Bold`, `Italic`, `BoldItalic`) и небольшим увеличением межстрочного интервала (`modify_font cell_height +2px`):
 
 ```ini
-font_family      family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-Regular
-bold_font        family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-Medium
-italic_font      family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-Italic
-bold_italic_font family="JetBrainsMono Nerd Font" postscript_name=JetBrainsMonoNF-MediumItalic
+font_family      family="Hack Nerd Font" postscript_name=HackNF-Regular
+bold_font        family="Hack Nerd Font" postscript_name=HackNF-Bold
+italic_font      family="Hack Nerd Font" postscript_name=HackNF-Italic
+bold_italic_font family="Hack Nerd Font" postscript_name=HackNF-BoldItalic
 font_size        11.5
+modify_font      cell_height +2px
 text_composition_strategy legacy
 ```
 

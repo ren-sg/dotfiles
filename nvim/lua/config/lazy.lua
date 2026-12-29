@@ -58,6 +58,7 @@ require("lazy").setup({
             local h4 = mocha.sky
             local h5 = mocha.pink
             local h6 = mocha.lavender
+            local inline_code_bg = u.darken(mocha.surface0, 0.45, mocha.base)
 
             return {
               -- Тёмный фон Catppuccin Mocha для Markdown-окон (через winhighlight в autocmds.lua)
@@ -92,12 +93,12 @@ require("lazy").setup({
               ["@markup.strong"] = { fg = mocha.yellow, style = { "bold" } },
               ["@markup.italic"] = { fg = mocha.flamingo, style = { "italic" } },
 
-              -- Код: тёмные блоки (mocha.mantle) и контрастные плашки inline-кода (без зелёного)
-              ["@markup.raw.markdown_inline"] = { fg = mocha.lavender, bg = mocha.surface0 },
+              -- Код: тёмные блоки (mocha.mantle) и приглушённые плашки inline-кода (без зелёного)
+              ["@markup.raw.markdown_inline"] = { fg = mocha.lavender, bg = inline_code_bg },
               ["@markup.raw.block.markdown"] = { fg = mocha.text },
               RenderMarkdownCode = { bg = mocha.mantle },
               RenderMarkdownCodeBorder = { bg = mocha.mantle, fg = mocha.surface0 },
-              RenderMarkdownCodeInline = { fg = mocha.lavender, bg = mocha.surface0 },
+              RenderMarkdownCodeInline = { fg = mocha.lavender, bg = inline_code_bg },
 
               -- Ссылки, списки, разделители, цитаты, таблицы
               RenderMarkdownLink = { fg = mocha.blue, style = { "underline" } },
@@ -107,7 +108,17 @@ require("lazy").setup({
               RenderMarkdownDash = { fg = mocha.surface1 },
               RenderMarkdownQuote = { fg = mocha.overlay2 },
               RenderMarkdownTableHead = { fg = mocha.blue, style = { "bold" } },
-              RenderMarkdownTableRow = { fg = mocha.subtext1 },
+              RenderMarkdownTableRow = { fg = mocha.overlay1 },
+
+              -- Бейджи статусов в Markdown ([NEW], [MODIFY]/[MODIFIED], [DELETE], [MOVE]/[RENAME])
+              MarkdownBadgeNew = { fg = mocha.green, bg = u.darken(mocha.green, 0.18, mocha.base), style = { "bold" } },
+              MarkdownBadgeModify = {
+                fg = mocha.yellow,
+                bg = u.darken(mocha.yellow, 0.18, mocha.base),
+                style = { "bold" },
+              },
+              MarkdownBadgeDelete = { fg = mocha.red, bg = u.darken(mocha.red, 0.20, mocha.base), style = { "bold" } },
+              MarkdownBadgeMove = { fg = mocha.sky, bg = u.darken(mocha.sky, 0.18, mocha.base), style = { "bold" } },
 
               -- Приглушённые diff-подсветки (diffview diff1_inline, gitsigns, vimdiff)
               DiffAdd = { bg = u.darken(colors.green, 0.08, colors.base) },
@@ -523,8 +534,8 @@ require("lazy").setup({
         width = "full",
         left_pad = 1,
         right_pad = 1,
-        border = { true, true, false, false, false, false },
-        border_virtual = false,
+        border = { true, true, true, true, false, false },
+        border_virtual = true,
         above = "▄",
         below = "▀",
       },
@@ -535,12 +546,12 @@ require("lazy").setup({
         right_pad = 2,
         language_pad = 1,
         border = "thin",
-        inline_pad = 1,
+        inline_pad = 0,
       },
       bullet = {
         icons = { "●", "○", "◆", "◇" },
-        left_pad = 1,
-        right_pad = 1,
+        left_pad = 0,
+        right_pad = 0,
       },
       checkbox = {
         enabled = true,
@@ -550,6 +561,7 @@ require("lazy").setup({
         preset = "round",
         cell = "padded",
         padding = 1,
+        grid = true,
       },
       quote = {
         icon = "▎",
@@ -770,6 +782,6 @@ require("lazy").setup({
     end,
   },
 }, {
-  checker = { enabled = true },
+  checker = { enabled = true, notify = false },
   change_detection = { notify = false },
 })

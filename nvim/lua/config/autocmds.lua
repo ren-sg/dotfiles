@@ -30,17 +30,12 @@ auc({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
   end,
 })
 
--- Комфортное чтение Markdown: перенос по словам, без colorcolumn и listchars
+-- Комфортное чтение Markdown: навигация по визуальным строкам, ссылки и паттерн списков
 auc("FileType", {
   group = group,
   pattern = "markdown",
   callback = function(args)
-    vim.opt_local.wrap = true
-    vim.opt_local.linebreak = true
-    vim.opt_local.breakindent = true
-    vim.opt_local.breakindentopt = "shift:2"
-    vim.opt_local.colorcolumn = ""
-    vim.opt_local.list = false
+    vim.bo[args.buf].formatlistpat = "^\\s*\\(\\d\\+[\\]:.)}\\t ]\\|[-*+]\\)\\s\\+"
 
     vim.keymap.set("n", "j", function()
       if vim.v.count > 5 then
@@ -59,10 +54,12 @@ auc("FileType", {
     vim.keymap.set("n", "gx", function()
       require("config.markdown_preview").open_link_under_cursor()
     end, { buffer = args.buf, noremap = true, silent = true, desc = "Open Markdown link under cursor" })
+
+    require("config.markdown_decor").attach(args.buf)
   end,
 })
 
--- Более тёмный фон (Catppuccin Mocha) для обычных Markdown-буферов
+-- Более тёмный фон (Catppuccin Mocha) и оконные опции переноса для Markdown-буферов
 local markdown_winhl = table.concat({
   "Normal:MarkdownNormal",
   "NormalNC:MarkdownNormal",
@@ -75,17 +72,32 @@ local markdown_winhl = table.concat({
 auc({ "BufWinEnter", "FileType" }, {
   group = group,
   callback = function(args)
-    if vim.bo[args.buf].buftype ~= "" then
+    if vim.bo[args.buf].buftype ~= "" and not vim.b[args.buf].agy_response then
       return
     end
-    local win = vim.fn.bufwinid(args.buf)
+    local win = vim.api.nvim_get_current_win()
+    if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= args.buf then
+      win = vim.fn.bufwinid(args.buf)
+    end
     if win == -1 or not vim.api.nvim_win_is_valid(win) then
       return
     end
     if vim.bo[args.buf].filetype == "markdown" then
       vim.wo[win].winhighlight = markdown_winhl
+      vim.wo[win].wrap = true
+      vim.wo[win].linebreak = true
+      vim.wo[win].breakindent = true
+      vim.wo[win].breakindentopt = "list:-1"
+      vim.wo[win].colorcolumn = ""
+      vim.wo[win].list = false
     elseif vim.wo[win].winhighlight == markdown_winhl then
       vim.wo[win].winhighlight = ""
+      vim.wo[win].wrap = vim.go.wrap
+      vim.wo[win].linebreak = vim.go.linebreak
+      vim.wo[win].breakindent = vim.go.breakindent
+      vim.wo[win].breakindentopt = vim.go.breakindentopt
+      vim.wo[win].colorcolumn = vim.go.colorcolumn
+      vim.wo[win].list = vim.go.list
     end
   end,
 })

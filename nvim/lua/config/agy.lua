@@ -467,7 +467,7 @@ local function find_code_window()
     local buf = vim.api.nvim_win_get_buf(win)
     local ft = vim.bo[buf].filetype
     local bt = vim.bo[buf].buftype
-    return bt == "" and not sidebar_ft[ft]
+    return (bt == "" or vim.b[buf].agy_response == true) and not sidebar_ft[ft]
   end
 
   if is_code_win(cur) then
@@ -481,6 +481,16 @@ local function find_code_window()
   end
 
   return nil
+end
+
+M.find_code_window = find_code_window
+
+function M.open_last_response(opts)
+  return require("config.agy_response").open_last_response(opts)
+end
+
+function M.pick_response(opts)
+  return require("config.agy_response").pick_response(opts)
 end
 
 --- Открывает файл и переходит на указанную строку (вызывается из scripts/open-in-nvim.sh)
@@ -562,6 +572,14 @@ function M.setup(opts)
     vim.api.nvim_create_user_command("AgyStatus", function()
       M.status()
     end, { desc = "Show Antigravity CLI (agy) integration status" })
+
+    vim.api.nvim_create_user_command("AgyResponse", function()
+      M.open_last_response()
+    end, { desc = "Open latest Antigravity CLI (agy) response" })
+
+    vim.api.nvim_create_user_command("AgyResponses", function()
+      M.pick_response()
+    end, { desc = "Pick Antigravity CLI (agy) response from history" })
 
     local grp = vim.api.nvim_create_augroup(augroup_name, { clear = true })
     vim.api.nvim_create_autocmd("VimLeavePre", {
